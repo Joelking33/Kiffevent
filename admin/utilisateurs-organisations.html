@@ -121,11 +121,8 @@
               </svg></div>
             <div>
               <div class="label">Clients</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">par rapport au mois dernier</span></div>
+              <div class="value" id="users-clients">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -137,11 +134,8 @@
               </svg></div>
             <div>
               <div class="label">Organisateurs</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">par rapport au mois dernier</span></div>
+              <div class="value" id="users-organizers">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -153,11 +147,8 @@
               </svg></div>
             <div>
               <div class="label">Staff</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">par rapport au mois dernier</span></div>
+              <div class="value" id="users-staff">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -169,11 +160,8 @@
               </svg></div>
             <div>
               <div class="label">Comptes suspendus</div>
-              <div class="value">0</div>
-              <div class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">par rapport au mois dernier</span></div>
+              <div class="value" id="users-suspended">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
         </div>
@@ -297,6 +285,21 @@
         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 6h18M3 12h18M3 18h18" />
       </svg><span>Plus</span></a></nav>
+  <div class="modal-overlay" id="add-user-modal">
+    <div class="modal">
+      <div class="modal-head"><h3 id="add-user-title">Ajouter un utilisateur</h3><button type="button" id="close-add-user" aria-label="Fermer">&times;</button></div>
+      <form id="add-user-form">
+        <div class="field"><label for="u-name">Nom complet</label><input class="input" id="u-name" required placeholder="Ex : Nom Prénom"></div>
+        <div class="form-row-2">
+          <div class="field"><label for="u-email">Email</label><input class="input" id="u-email" type="email" placeholder="email@exemple.com"></div>
+          <div class="field"><label for="u-phone">Téléphone</label><input class="input" id="u-phone" placeholder="+225 ..."></div>
+        </div>
+        <div class="field"><label for="u-type">Type</label><select class="input" id="u-type"><option>Client</option><option>Organisateur</option><option>Staff</option></select></div>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
   <script src="js/icons.js"></script>
   <script src="js/admin-data.js"></script>
   <script src="js/charts.js"></script>

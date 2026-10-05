@@ -120,11 +120,8 @@
               </svg></div>
             <div>
               <div class="label">Total des billets vendus</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="tickets-sold">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -136,11 +133,8 @@
               </svg></div>
             <div>
               <div class="label">Total des commandes</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="tickets-orders">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -151,11 +145,8 @@
               </svg></div>
             <div>
               <div class="label">Montant des paiements</div>
-              <div class="value">0 FCFA</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="tickets-amount">0 FCFA</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -166,11 +157,8 @@
               </svg></div>
             <div>
               <div class="label">Remboursements</div>
-              <div class="value">0 FCFA</div>
-              <div class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 5v14M5 12l7 7 7-7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="tickets-refunds">0 FCFA</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
         </div>
@@ -216,7 +204,8 @@
                   <option>En attente</option>
                   <option>Remboursé</option>
                 </select>
-                <button class="btn btn-outline"><svg class="ui-icon" viewBox="0 0 24 24" fill="none"
+                <button class="btn btn-primary" id="open-add-ticket" type="button">+ Ajouter un billet</button>
+                <button class="btn btn-outline" id="export-csv" type="button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
                     aria-hidden="true">
                     <path d="M12 3v12" />
@@ -293,9 +282,37 @@
         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 6h18M3 12h18M3 18h18" />
       </svg><span>Plus</span></a></nav>
+  <div class="modal-overlay" id="add-ticket-modal">
+    <div class="modal">
+      <div class="modal-head"><h3>Ajouter un billet</h3><button type="button" id="close-add-ticket" aria-label="Fermer">&times;</button></div>
+      <form id="add-ticket-form">
+        <div class="field"><label for="t-event">Événement</label><input class="input" id="t-event" required placeholder="Nom de l'événement"></div>
+        <div class="field"><label for="t-participant">Nom du participant</label><input class="input" id="t-participant" required placeholder="Nom Prénom"></div>
+        <div class="form-row-2">
+          <div class="field"><label for="t-type">Type de billet</label><select class="input" id="t-type"><option>Standard</option><option>VIP</option><option>Normal</option><option>Gratuit</option></select></div>
+          <div class="field"><label for="t-price">Prix (FCFA)</label><input class="input" id="t-price" type="number" min="0" step="100" value="0"></div>
+        </div>
+        <div class="field"><label for="t-method">Moyen de paiement</label><select class="input" id="t-method"><option>Espèces</option><option>Wave</option><option>Orange Money</option><option>MTN MoMo</option><option>Moov Money</option><option>Carte bancaire</option></select></div>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">Créer le billet</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-overlay" id="show-ticket-qr-modal">
+    <div class="modal">
+      <div class="modal-head"><h3>Billet</h3><button type="button" id="close-ticket-qr" aria-label="Fermer">&times;</button></div>
+      <div class="qr-box">
+        <canvas id="new-ticket-qr" width="220" height="220"></canvas>
+        <div class="qr-num" id="new-ticket-number"></div>
+        <div class="cu-sub" id="new-ticket-info"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/icons.js"></script>
   <script src="js/admin-data.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/qr-helpers.js"></script>
   <script src="js/admin-tickets.js"></script>
 </body>
 

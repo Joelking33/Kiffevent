@@ -1,99 +1,91 @@
 /**
- * KIFFEVENT ADMIN — admin-dashboard.js
+ * KIFFEVENT ADMIN — admin-dashboard.js (données réelles uniquement)
  */
-const SALES_SERIES = {
-  7: { labels: ["10 Avr", "11 Avr", "12 Avr", "13 Avr", "14 Avr", "15 Avr", "16 Avr"], values: [18000, 22500, 19800, 26200, 24000, 21500, 32000] },
-  30: { labels: ["19 Mai", "22 Mai", "25 Mai", "28 Mai", "31 Mai", "03 Juin", "06 Juin", "09 Juin", "12 Juin", "15 Juin", "18 Juin", "21 Juin", "24 Juin"], values: [1900, 2600, 2100, 3300, 2500, 3600, 3100, 4200, 3900, 4700, 5100, 4600, 6320] },
-  90: { labels: ["Avr S1", "Avr S2", "Avr S3", "Avr S4", "Mai S1", "Mai S2", "Mai S3", "Mai S4", "Juin S1", "Juin S2", "Juin S3", "Juin S4"], values: [14000, 16500, 15200, 19800, 21000, 23500, 22000, 26800, 27500, 29200, 31000, 34500] },
-};
+function lastNDaysSeries(state, n) {
+  const labels = [], values = [], days = [];
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  days.forEach(d => {
+    const key = pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear();
+    labels.push(pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1));
+    values.push(state.tickets.filter(t => t.date === key && t.status !== "REFUNDED").length);
+  });
+  return { labels, values };
+}
 
 function renderSalesChart(range) {
-  const s = SALES_SERIES[range];
-  renderLineChart(document.getElementById("sales-chart"), {
-    labels: s.labels, values: s.values, color: "#2E6BF0",
-    tooltipLabel: formatNumber(s.values[s.values.length - 1]) + " billets",
-  });
+  const el = document.getElementById("sales-chart");
+  const s = loadAdminState();
+  if (!s.tickets.length) { el.innerHTML = emptyStateHTML("chart", "Aucune vente pour le moment", "Les ventes de billets apparaîtront ici dès la première commande."); return; }
+  const n = Number(range) || 7;
+  const ser = lastNDaysSeries(s, n);
+  const step = Math.ceil(n / 12);
+  renderLineChart(el, { labels: ser.labels.filter((_, i) => i % step === 0 || i === n - 1), values: ser.values, color: "#2E6BF0", tooltipLabel: formatNumber(ser.values[ser.values.length - 1]) + " billets" });
 }
 
 function renderRevenueDonut() {
-  renderDonutChart(document.getElementById("revenue-donut"), document.getElementById("revenue-legend"), {
-    segments: REVENUE_BREAKDOWN.map((r) => ({ label: r.label, value: r.value, color: r.color })),
-    centerLabel: "FCFA", centerValue: "28 450 000",
+  const ring = document.getElementById("revenue-donut"), legend = document.getElementById("revenue-legend");
+  const s = loadAdminState(); const t = computeTotals(s);
+  if (!t.revenue) { ring.style.background = "none"; ring.innerHTML = emptyStateHTML("wallet", "Aucun revenu", "La répartition s'affichera après le premier paiement."); legend.innerHTML = ""; return; }
+  renderDonutChart(ring, legend, {
+    segments: [
+      { label: "Reversé aux organisateurs", value: t.revenue - t.commissions, color: "#2E6BF0" },
+      { label: "Commissions KiffEvent", value: t.commissions, color: "#0D9488" },
+    ],
+    centerLabel: "FCFA", centerValue: formatNumber(t.revenue),
   });
-}
-
-function renderRecentEvents() {
-  const rows = ADMIN_EVENTS.slice(0, 5).map((e) => `
-    <tr>
-      <td><div class="ev-thumb" style="background-image:${e.gradient}"></div></td>
-      <td class="ev-name-cell">${e.title}</td>
-      <td>${e.organizer}</td>
-      <td>${e.date}</td>
-      <td>${statusBadge(e.status)}</td>
-      <td class="row-actions"><button class="icon-action" title="Voir">${icon("eye")}</button><button class="icon-action" title="Plus">${icon("dots")}</button></td>
-    </tr>`).join("");
-  document.getElementById("recent-events-body").innerHTML = rows;
 }
 
 function statusBadge(status) {
   const map = { "Publié": "green", "Brouillon": "amber", "Programmé": "purple", "Terminé": "gray", "Archivé": "gray" };
-  return `<span class="badge badge-${map[status] || "gray"}">${status}</span>`;
+  return '<span class="badge badge-' + (map[status] || "gray") + '">' + escapeHTML(status) + "</span>";
+}
+
+function renderRecentEvents() {
+  const s = loadAdminState(); const body = document.getElementById("recent-events-body");
+  if (!s.currentEvent) { body.innerHTML = '<tr><td colspan="6" class="empty-cell">' + emptyStateHTML("calendar", "Pas d'événement", "Définissez un événement depuis « Événements & contenus ».") + "</td></tr>"; return; }
+  const e = s.currentEvent;
+  body.innerHTML = '<tr><td><div class="ev-thumb" style="background-image:linear-gradient(135deg,#1D4ED8,#60A5FA)"></div></td><td class="ev-name-cell">' + escapeHTML(e.title) + "</td><td>" + escapeHTML(e.organizer || "—") + "</td><td>" + escapeHTML(e.date || "—") + "</td><td>" + statusBadge(e.status) + '</td><td class="row-actions"><a class="icon-action" href="evenements-contenus.html" title="Voir">' + icon("eye") + "</a></td></tr>";
 }
 
 const ORG_COLORS = ["#2E6BF0", "#7C3AED", "#0D9488", "#F59E0B", "#DC2626"];
 function renderTopOrganizers() {
-  const orgs = [
-    { name: "Culture & Co", events: 8, revenue: 6850000 },
-    { name: "Afro Events", events: 6, revenue: 5320000 },
-    { name: "TechHub", events: 4, revenue: 3980000 },
-    { name: "Bon Goût", events: 3, revenue: 2640000 },
-    { name: "Career Boost", events: 3, revenue: 2120000 },
-  ];
-  document.getElementById("top-organizers-list").innerHTML = orgs.map((o, i) => `
-    <div class="org-row">
-      <span class="rank-badge">${i + 1}</span>
-      <div class="org-logo" style="background:${ORG_COLORS[i]}">${o.name.slice(0, 2).toUpperCase()}</div>
-      <div><div class="o-name">${o.name}</div><div class="o-sub">${o.events} événements</div></div>
-      <div class="o-amount">${formatFCFA(o.revenue)}</div>
-    </div>`).join("");
+  const s = loadAdminState(); const el = document.getElementById("top-organizers-list");
+  const orgs = s.users.filter(u => u.type === "Organisateur");
+  if (!orgs.length) { el.innerHTML = emptyStateHTML("briefcase", "Pas d'organisateur", "Les organisateurs créés apparaîtront ici."); return; }
+  const rev = s.currentEvent && s.currentEvent.organizer ? computeTotals(s).revenue : 0;
+  el.innerHTML = orgs.slice(0, 5).map((o, i) => {
+    const isRef = s.currentEvent && s.currentEvent.organizer && s.currentEvent.organizer.toLowerCase() === o.name.toLowerCase();
+    return '<div class="org-row"><span class="rank-badge">' + (i + 1) + '</span><div class="org-logo" style="background:' + ORG_COLORS[i % 5] + '">' + escapeHTML(o.name.slice(0, 2).toUpperCase()) + '</div><div><div class="o-name">' + escapeHTML(o.name) + '</div><div class="o-sub">' + escapeHTML(o.email || "—") + '</div></div><div class="o-amount">' + formatFCFA(isRef ? rev : 0) + "</div></div>";
+  }).join("");
 }
 
 function renderRecentActivity() {
-  const items = [
-    { icon: "user", color: "blue", title: "Nouvel utilisateur inscrit", sub: "kouassi.mariam@gmail.com", time: "il y a 5 min" },
-    { icon: "ticket", color: "purple", title: "Vente de billet", sub: "Festival des Arts - 3 billets", time: "il y a 12 min" },
-    { icon: "calendar", color: "blue", title: "Nouvel événement créé", sub: "Concert Afro Vibes", time: "il y a 25 min" },
-    { icon: "card", color: "green", title: "Paiement reçu", sub: "8 500 FCFA - Commande #KD5842", time: "il y a 40 min" },
-    { icon: "flag", color: "red", title: "Signalement d'un contenu", sub: "Événement suspect", time: "il y a 1 h" },
-  ];
-  document.getElementById("recent-activity-list").innerHTML = items.map((it) => `
-    <div class="list-card-item">
-      <div class="lci-icon badge-${it.color}" style="background:var(--${it.color}-bg, var(--blue-100));">${icon(it.icon)}</div>
-      <div><div class="lci-title">${it.title}</div><div class="lci-sub">${it.sub}</div></div>
-      <div class="lci-time">${it.time}</div>
-    </div>`).join("");
+  const s = loadAdminState(); const el = document.getElementById("recent-activity-list");
+  if (!s.activityLog.length) { el.innerHTML = emptyStateHTML("clock", "Aucune activité", "Les actions réalisées sur la plateforme seront listées ici."); return; }
+  const ic = { Création: "user", Billet: "ticket", Événement: "calendar", Remboursement: "refund", Scan: "qrcode", Modération: "shield" };
+  el.innerHTML = s.activityLog.slice(0, 5).map(a => '<div class="list-card-item"><div class="lci-icon" style="background:var(--blue-100);">' + icon(ic[a.action] || "info") + '</div><div><div class="lci-title">' + escapeHTML(a.action) + '</div><div class="lci-sub">' + escapeHTML(a.details) + '</div></div><div class="lci-time">' + timeAgo(a.iso) + "</div></div>").join("");
 }
 
 function renderAlerts() {
-  document.getElementById("alerts-list").innerHTML = SECURITY_ALERTS.slice(0, 4).map((a) => `
-    <div class="list-card-item">
-      <div class="lci-icon" style="background:var(--${a.type}-bg);">${icon(a.icon)}</div>
-      <div><div class="lci-title">${a.title}</div><div class="lci-sub">${a.sub}</div></div>
-      <div class="lci-time">${a.time}</div>
-    </div>`).join("");
+  const s = loadAdminState(); const el = document.getElementById("alerts-list");
+  if (!s.securityAlerts.length) { el.innerHTML = emptyStateHTML("shield", "Aucune alerte", "Aucun incident de sécurité enregistré."); return; }
+  el.innerHTML = s.securityAlerts.slice(0, 4).map(a => '<div class="list-card-item"><div class="lci-icon" style="background:var(--amber-bg);">' + icon("alert") + '</div><div><div class="lci-title">' + escapeHTML(a.title) + '</div><div class="lci-sub">' + escapeHTML(a.sub || "") + '</div></div><div class="lci-time">' + timeAgo(a.iso) + "</div></div>").join("");
+}
+
+function renderStats() {
+  const s = loadAdminState(); const t = computeTotals(s);
+  setText("stat-users", formatNumber(s.users.length));
+  setText("stat-events", formatNumber(s.currentEvent ? 1 : 0));
+  setText("stat-tickets", formatNumber(t.ticketsSold));
+  setText("stat-revenue", formatFCFA(t.revenue));
+  document.querySelectorAll("[data-notif-count]").forEach(n => { n.textContent = s.securityAlerts.length; n.style.display = s.securityAlerts.length ? "" : "none"; });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderSalesChart(7);
-  renderRevenueDonut();
-  renderRecentEvents();
-  renderTopOrganizers();
-  renderRecentActivity();
-  renderAlerts();
-
-  document.querySelectorAll("#sales-range-tabs button").forEach((btn) => {
+  renderStats(); renderSalesChart(7); renderRevenueDonut(); renderRecentEvents(); renderTopOrganizers(); renderRecentActivity(); renderAlerts();
+  document.querySelectorAll("#sales-range-tabs button").forEach(btn => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#sales-range-tabs button").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll("#sales-range-tabs button").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       renderSalesChart(btn.getAttribute("data-range"));
     });

@@ -119,11 +119,8 @@
               </svg></div>
             <div>
               <div class="label">Total des événements</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs mois dernier</span></div>
+              <div class="value" id="events-total">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -134,11 +131,8 @@
               </svg></div>
             <div>
               <div class="label">Événements actifs</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs mois dernier</span></div>
+              <div class="value" id="events-active">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -151,11 +145,8 @@
               </svg></div>
             <div>
               <div class="label">Participants totaux</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs mois dernier</span></div>
+              <div class="value" id="events-participants">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -167,11 +158,8 @@
               </svg></div>
             <div>
               <div class="label">Revenus générés</div>
-              <div class="value">0 FCFA</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs mois dernier</span></div>
+              <div class="value" id="events-revenue">0 FCFA</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
         </div>
@@ -207,7 +195,7 @@
                   <option>Terminé</option>
                   <option>Archivé</option>
                 </select>
-                <button class="btn btn-primary" style="margin-left:auto;">+ Créer un événement</button>
+                <button class="btn btn-primary" id="open-set-event" style="margin-left:auto;">Définir l'événement actif</button>
               </div>
               <div class="table-scroll">
                 <div class="table-wrap">
@@ -276,6 +264,22 @@
         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 6h18M3 12h18M3 18h18" />
       </svg><span>Plus</span></a></nav>
+  <div class="modal-overlay" id="set-event-modal">
+    <div class="modal">
+      <div class="modal-head"><h3>Événement actif</h3><button type="button" id="close-set-event" aria-label="Fermer">&times;</button></div>
+      <form id="set-event-form">
+        <div class="field"><label for="e-title">Titre</label><input class="input" id="e-title" required placeholder="Nom de l'événement"></div>
+        <div class="form-row-2">
+          <div class="field"><label for="e-category">Catégorie</label><select class="input" id="e-category"></select></div>
+          <div class="field"><label for="e-date">Date</label><input class="input" id="e-date" placeholder="Ex : 25 mai 2026, 18h00"></div>
+        </div>
+        <div class="field"><label for="e-location">Lieu</label><input class="input" id="e-location" placeholder="Ville, salle..."></div>
+        <div class="field"><label for="e-organizer">Organisateur</label><input class="input" id="e-organizer" placeholder="Nom de l'organisateur"></div>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
   <script src="js/icons.js"></script>
   <script src="js/admin-data.js"></script>
   <script src="js/charts.js"></script>

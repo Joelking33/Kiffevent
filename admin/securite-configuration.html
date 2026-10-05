@@ -121,11 +121,8 @@
               </svg></div>
             <div>
               <div class="label">Utilisateurs connectés</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="sec-connected">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -135,11 +132,8 @@
               </svg></div>
             <div>
               <div class="label">Tentatives de connexion</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="sec-attempts">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -151,11 +145,8 @@
               </svg></div>
             <div>
               <div class="label">Alertes de sécurité</div>
-              <div class="value">0</div>
-              <div class="delta down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 5v14M5 12l7 7 7-7" />
-                </svg>-0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="sec-alerts">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
           <div class="card card-pad stat-card">
@@ -166,11 +157,8 @@
               </svg></div>
             <div>
               <div class="label">Sessions actives</div>
-              <div class="value">0</div>
-              <div class="delta up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>+0%<span class="vs">vs période précédente</span></div>
+              <div class="value" id="sec-sessions">0</div>
+              <div class="delta-note">Depuis le lancement</div>
             </div>
           </div>
         </div>
@@ -189,7 +177,7 @@
                       <th>Utilisateur</th>
                       <th>Action</th>
                       <th>Détails</th>
-                      <th>IP</th>
+                      <th>Appareil</th>
                       <th>Statut</th>
                     </tr>
                   </thead>
@@ -212,9 +200,7 @@
               <h3>Gestion des utilisateurs</h3><a href="utilisateurs-organisations.html" class="see-all">Voir tout ›</a>
             </div>
             <div class="tabs-row" id="sec-user-tabs" style="margin-bottom:12px;">
-              <button class="active" data-t="Tous">Tous (248)</button><button data-t="Client">Clients
-                (210)</button><button data-t="Organisateur">Organisateurs (28)</button><button data-t="Staff">Staff
-                (10)</button>
+              <button class="active" data-t="Tous">Tous</button><button data-t="Client">Clients</button><button data-t="Organisateur">Organisateurs</button><button data-t="Staff">Staff</button>
             </div>
             <div class="search-mini" style="margin-bottom:14px;"><svg viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -256,16 +242,16 @@
           <div class="col-side" style="width:100%;">
             <div class="card card-pad security-score-card">
               <div class="card-title">
-                <h3>Niveau de sécurité</h3><span class="badge badge-green">Bon</span>
+                <h3>Niveau de sécurité</h3><span class="badge badge-gray" id="security-badge">—</span>
               </div>
               <div class="donut-wrap">
                 <div class="donut-ring" id="security-donut"></div>
                 <div>
-                  <p class="sec-desc">Votre plateforme est bien sécurisée. Quelques améliorations sont possibles.</p>
+                  <p class="sec-desc" id="security-desc"></p>
                   <ul class="check-list" id="security-checklist"></ul>
                 </div>
               </div>
-              <button class="btn btn-primary btn-block" style="margin-top:14px;">Voir les détails</button>
+              
             </div>
           </div>
         </div>

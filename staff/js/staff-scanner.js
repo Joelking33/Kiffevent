@@ -1,103 +1,73 @@
 /**
  * KIFFEVENT STAFF — staff-scanner.js
+ * Une vue à la fois : caméra (QR) -> résultat -> « Revenir sur le QR code ».
  */
-let scanPoolIndex = 0;
+const STAFF_NAME = "Staff";
+let scanner = null, cameraOn = false, torchOn = false, showingResult = false;
 
-function renderStats() {
-  const s = loadAdminState().scans;
-  document.getElementById("stat-validated").textContent = s.validated;
-  document.getElementById("stat-rejected").textContent = s.rejected;
-  document.getElementById("stat-pending").textContent = s.pending;
-  document.getElementById("stat-remaining").textContent = s.remaining;
+function ini(n) { return String(n || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(); }
+function $(id) { return document.getElementById(id); }
+
+function showView(name) {
+  showingResult = name === "result";
+  $("view-scan").hidden = showingResult;
+  $("view-result").hidden = !showingResult;
 }
 
-function renderRecentScans() {
-  const state = loadAdminState();
-  document.getElementById("recent-scans-list").innerHTML = state.lastScans.slice(0, 6).map((s) => `
-    <div class="scan-row">
-      <div class="avatar">${s.name.split(" ").map((w) => w[0]).join("")}</div>
-      <div><div class="sc-name">${s.name}</div><div class="sc-id">${s.ticketNo}</div></div>
-      <div class="sc-right">${s.status === "Validé" ? '<span class="badge badge-green">Validé</span>' : '<span class="badge badge-red">Refusé</span>'}<span class="sc-time">${s.time}</span></div>
-    </div>`).join("");
-}
-
-function renderResult(scan) {
-  const canvas = document.getElementById("qr-demo-canvas");
-  renderFakeQR(canvas, scan.ticketNo, 220);
-
-  const panel = document.getElementById("scan-result-panel");
-
-  if (scan.result === "invalid") {
-    panel.innerHTML = `
-      <div class="scan-result invalid">
-        <div class="sr-icon">${icon("xCircle")}</div>
-        <div class="sr-title invalid">Billet invalide</div>
-        <div class="sr-sub">Ce QR code ne correspond à aucun billet connu.</div>
-      </div>
-      <div class="result-actions"><button class="btn btn-outline btn-block" id="rescan-btn">${icon("repeat")}Scanner un autre billet</button></div>`;
-  } else {
-    const isUsed = scan.result === "used";
-    panel.innerHTML = `
-      <div class="scan-result ${isUsed ? "used" : "valid"}">
-        <div class="sr-icon">${isUsed ? icon("alert") : icon("checkCircle")}</div>
-        <div class="sr-title ${isUsed ? "used" : "valid"}">${isUsed ? "Billet déjà utilisé" : "Billet valide !"}</div>
-        <div class="sr-sub">${isUsed ? "Ce billet a déjà été scanné à " + scan.usedAt : "Le participant peut entrer."}</div>
-      </div>
-      <div class="participant-card">
-        <div class="p-thumb" style="background-image:${STAFF_EVENT.gradient}"></div>
-        <div><div class="p-title">${STAFF_EVENT.title}</div><div class="p-sub">${STAFF_EVENT.category} · ${STAFF_EVENT.date}</div></div>
-      </div>
-      <div class="participant-card" style="margin-top:10px;">
-        <div class="avatar" style="width:44px;height:44px;">${scan.name.split(" ").map((w) => w[0]).join("")}</div>
-        <div><div class="p-title">${scan.name}</div><div class="p-sub">${scan.email}</div></div>
-        <span class="badge badge-blue">${scan.ticketType}</span>
-      </div>
-      <div class="participant-detail">
-        <div class="pd-row"><span class="pd-icon">${icon("ticket")}</span><span class="pd-label">N° billet</span><span class="pd-value">${scan.ticketNo}</span></div>
-        <div class="pd-row"><span class="pd-icon">${icon("calendar")}</span><span class="pd-label">Date & heure</span><span class="pd-value">${STAFF_EVENT.date} · ${scan.time}</span></div>
-        <div class="pd-row"><span class="pd-icon">${icon("mapPin")}</span><span class="pd-label">Lieu</span><span class="pd-value">${STAFF_EVENT.location}</span></div>
-        <div class="pd-row"><span class="pd-icon">${icon("door")}</span><span class="pd-label">Entrée</span><span class="pd-value">${scan.entry}</span></div>
-      </div>
-      <div class="result-actions">
-        ${!isUsed ? `<button class="btn btn-validate btn-block" id="validate-btn">${icon("check")}Valider le billet</button>` : ""}
-        <button class="btn btn-outline btn-block" id="rescan-btn">${icon("repeat")}Scanner un autre billet</button>
-      </div>`;
+function showResult(r) {
+  const t = r.ticket; const ev = loadAdminState().currentEvent;
+  let cls, ic, title, sub;
+  if (r.result === "VALID") { cls = "valid"; ic = "checkCircle"; title = "Billet valide"; sub = "Le participant peut entrer."; }
+  else if (r.result === "ALREADY_USED") { cls = "used"; ic = "alert"; title = "Billet déjà utilisé"; sub = "Déjà validé à " + (t.usedAt || "—") + (t.usedBy ? " par " + t.usedBy : "") + "."; }
+  else { cls = "invalid"; ic = "xCircle"; title = "Billet invalide"; sub = t && t.status === "REFUNDED" ? "Ce billet a été remboursé." : "Aucun billet ne correspond à « " + r.code + " »."; }
+  let html = '<div class="scan-result ' + cls + '"><div class="sr-icon">' + icon(ic) + '</div><div class="sr-title ' + cls + '">' + title + '</div><div class="sr-sub">' + escapeHTML(sub) + "</div></div>";
+  if (t && r.result !== "NOT_FOUND") {
+    html += '<div class="participant-card"><div class="avatar" style="width:44px;height:44px;">' + escapeHTML(ini(t.participantName)) + '</div><div style="min-width:0;"><div class="p-title">' + escapeHTML(t.participantName) + '</div><div class="p-sub">' + escapeHTML(t.eventTitle) + '</div></div><span class="badge badge-blue">' + escapeHTML(t.ticketType) + "</span></div>" +
+      '<div class="participant-detail"><div class="pd-row"><span class="pd-icon">' + icon("ticket") + '</span><span class="pd-label">N° billet</span><span class="pd-value">' + escapeHTML(t.number) + "</span></div>" +
+      '<div class="pd-row"><span class="pd-icon">' + icon("calendar") + '</span><span class="pd-label">Émis le</span><span class="pd-value">' + escapeHTML(t.date + " · " + t.time) + "</span></div>" +
+      (ev && ev.location ? '<div class="pd-row"><span class="pd-icon">' + icon("mapPin") + '</span><span class="pd-label">Lieu</span><span class="pd-value">' + escapeHTML(ev.location) + "</span></div>" : "") + "</div>";
   }
-
-  document.getElementById("rescan-btn").addEventListener("click", doScan);
-  const validateBtn = document.getElementById("validate-btn");
-  if (validateBtn) validateBtn.addEventListener("click", () => confirmValidation(scan));
+  html += '<div class="result-actions"><button class="btn btn-primary btn-block" id="back-btn" type="button">' + icon("qrcode") + "Revenir sur le QR code</button></div>";
+  $("scan-result-panel").innerHTML = html;
+  $("back-btn").addEventListener("click", backToScanner);
 }
 
-function confirmValidation(scan) {
-  updateAdminState((s) => {
-    s.scans.validated++;
-    s.scans.remaining = Math.max(0, s.scans.remaining - 1);
-    s.lastScans.unshift({ name: scan.name, ticketNo: scan.ticketNo, type: scan.ticketType, status: "Validé", time: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) });
-  });
-  showToast(`Billet de ${scan.name} validé`, "success");
-  renderStats();
-  renderRecentScans();
+function handleCode(raw) {
+  if (showingResult) return;
+  scanner.stop();
+  const r = validateScannedTicket(raw, STAFF_NAME);
+  showResult(r); showView("result");
+  if (navigator.vibrate) try { navigator.vibrate(r.result === "VALID" ? 80 : [60, 40, 60]); } catch (e) { }
 }
 
-function doScan() {
-  // Choisit le résultat suivant dans le pool de démonstration (cycle)
-  scanPoolIndex = (scanPoolIndex + 1) % SCAN_RESULTS_POOL.length;
-  const scan = SCAN_RESULTS_POOL[scanPoolIndex];
-  if (scan.result === "invalid") {
-    updateAdminState((s) => { s.scans.rejected++; });
-    renderStats();
-  }
-  renderResult(scan);
-}
+function backToScanner() { showView("scan"); startCamera(); }
+
+function setOverlay(iconName, text) { $("scan-overlay").innerHTML = iconName ? icon(iconName) + "<span>" + escapeHTML(text) + "</span>" : ""; }
+function setStatus(text, err) { const el = $("scan-status"); el.textContent = text || ""; el.className = "scan-status" + (err ? " err" : ""); }
+function startCamera() { setStatus("Demande d'accès à la caméra..."); $("camera-btn").hidden = true; scanner.start(); }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderStats();
-  renderRecentScans();
-  renderResult(SCAN_RESULTS_POOL[0]); // état initial identique à la maquette de référence
-
-  document.getElementById("torch-btn").addEventListener("click", function () {
-    this.classList.toggle("active");
-    showToast(this.classList.contains("active") ? "Lampe torche activée" : "Lampe torche désactivée", "");
+  const torchBtn = $("torch-btn"), laser = $("scan-laser"), camBtn = $("camera-btn");
+  scanner = createQrScanner({
+    videoEl: $("scan-video"), canvasEl: $("scan-canvas"), onDecode: handleCode,
+    onStatus: st => {
+      cameraOn = st === "RUNNING"; laser.hidden = !cameraOn;
+      if (st === "RUNNING") { setOverlay(null); setStatus("Caméra active. Présentez un QR code."); torchBtn.hidden = !scanner.torchSupported(); }
+      else { torchBtn.hidden = true; torchOn = false; torchBtn.classList.remove("active"); torchBtn.querySelector("span").textContent = "Activer la lampe torche"; }
+    },
+    onError: e => {
+      setOverlay("xCircle", e.message); setStatus("", true);
+      camBtn.innerHTML = icon("camera") + "Réessayer"; camBtn.hidden = false;
+    },
   });
+  camBtn.addEventListener("click", startCamera);
+  torchBtn.addEventListener("click", async () => {
+    const ok = await scanner.setTorch(!torchOn);
+    if (!ok) { showToast("Lampe torche indisponible sur cet appareil", "error"); return; }
+    torchOn = !torchOn; torchBtn.classList.toggle("active", torchOn);
+    torchBtn.querySelector("span").textContent = torchOn ? "Éteindre la lampe torche" : "Activer la lampe torche";
+  });
+  window.addEventListener("pagehide", () => scanner.stop());
+  document.addEventListener("visibilitychange", () => { if (document.hidden && cameraOn) scanner.stop(); else if (!document.hidden && !showingResult && !cameraOn) startCamera(); });
+  startCamera();
 });

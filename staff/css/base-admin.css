@@ -2201,3 +2201,18 @@ table.data-table {
     transition-duration: 0.01ms !important;
   }
 }
+/* ---- États vides & notes (données réelles) ---- */
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px 16px; color:var(--text-muted); min-width:0; }
+.empty-state .empty-ic { width:44px; height:44px; border-radius:50%; background:var(--blue-100); color:var(--blue-600); display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+.empty-state .empty-ic .ui-icon { width:22px; height:22px; }
+.empty-state .empty-title { font-weight:700; font-size:14px; color:var(--navy); }
+.empty-state .empty-sub { font-size:12px; margin-top:4px; max-width:320px; }
+.delta-note { font-size:11px; color:var(--text-faint, #94A3B8); margin-top:6px; font-style:italic; }
+td.empty-cell { padding:0 !important; }
+.form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:480px) { .form-row-2 { grid-template-columns:1fr; } }
+.modal .field { margin-bottom:12px; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+.qr-box { display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 0; }
+.qr-box canvas { border:1px solid var(--border); border-radius:10px; max-width:100%; height:auto; }
+.qr-box .qr-num { font-weight:800; letter-spacing:.5px; color:var(--navy); word-break:break-all; text-align:center; }

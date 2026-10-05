@@ -1,114 +1,123 @@
 /**
- * KIFFEVENT ADMIN — admin-tickets.js
+ * KIFFEVENT ADMIN — admin-tickets.js (données réelles uniquement)
  */
-let orderPage = 1;
-const ORDER_PAGE_SIZE = 6;
+const TK_PAGE = 8;
+let tkPage = 1, tkRange = 30, addTkModal = null, qrModal = null;
 
-const TICKET_SALES_SERIES = {
-  7: { labels: ["19 Juin", "20 Juin", "21 Juin", "22 Juin", "23 Juin", "24 Juin", "25 Juin"], values: [3200, 3800, 3500, 4100, 4600, 6320, 5900] },
-  30: { labels: ["19 Mai", "22 Mai", "25 Mai", "28 Mai", "31 Mai", "03 Juin", "06 Juin", "09 Juin", "12 Juin", "15 Juin", "18 Juin", "21 Juin", "24 Juin"], values: [2000, 2600, 3400, 3100, 3800, 4200, 4600, 5100, 4800, 5600, 6000, 5800, 6320] },
-  90: { labels: ["Avr", "Mai", "Juin"], values: [58000, 76000, 92000] },
-};
+function ticketStatusLabel(t) { return t.status === "REFUNDED" ? "Remboursé" : (t.price > 0 ? "Payé" : "Gratuit"); }
+function orderBadge(label) { const m = { "Payé": "green", "Gratuit": "blue", "Remboursé": "red", "En attente": "amber" }; return '<span class="badge badge-' + (m[label] || "gray") + '">' + label + "</span>"; }
 
-function orderStatusBadge(status) {
-  const map = { "Payé": "green", "En attente": "amber", "Remboursé": "red" };
-  return `<span class="badge badge-${map[status] || "gray"}">${status}</span>`;
-}
-/* Icône du moyen de paiement : déléguée à js/icons.js */
-function methodIcon(method) { return paymentIconByLabel(method); }
-
-function renderTicketsChart(range) {
-  const s = TICKET_SALES_SERIES[range];
-  renderLineChart(document.getElementById("tickets-chart"), { labels: s.labels, values: s.values, color: "#2E6BF0", tooltipLabel: formatNumber(s.values[s.values.length - 1]) + " billets" });
-}
-
-function renderPaymentDonut() {
-  renderDonutChart(document.getElementById("payment-donut"), document.getElementById("payment-legend"), {
-    segments: [
-      { label: "Wave", value: 38, color: "#2E6BF0" },
-      { label: "Orange Money", value: 26, color: "#F59E0B" },
-      { label: "MTN Mobile Money", value: 18, color: "#FACC15" },
-      { label: "Moov Money", value: 10, color: "#7C3AED" },
-      { label: "Carte bancaire", value: 8, color: "#0D9488" },
-    ],
-    centerLabel: "FCFA", centerValue: "12 860 000",
+function filteredTickets() {
+  const q = document.getElementById("order-search").value.toLowerCase();
+  const st = document.getElementById("order-status-filter").value;
+  return loadAdminState().tickets.filter(t => {
+    const lbl = ticketStatusLabel(t);
+    return (!q || t.number.toLowerCase().includes(q) || t.participantName.toLowerCase().includes(q) || t.eventTitle.toLowerCase().includes(q)) && (st === "all" || lbl === st);
   });
 }
 
-function getFilteredOrders() {
-  const q = document.getElementById("order-search").value.toLowerCase();
-  const status = document.getElementById("order-status-filter").value;
-  return ORDERS.filter((o) => (!q || o.user.toLowerCase().includes(q) || o.ref.toLowerCase().includes(q) || o.event.toLowerCase().includes(q)) && (status === "all" || o.status === status));
+function renderStats() {
+  const s = loadAdminState(); const t = computeTotals(s);
+  setText("tickets-sold", formatNumber(t.ticketsSold));
+  setText("tickets-orders", formatNumber(s.tickets.length));
+  setText("tickets-amount", formatFCFA(t.revenue));
+  setText("tickets-refunds", formatFCFA(t.refunds));
 }
 
-function renderOrdersTable() {
-  const list = getFilteredOrders();
-  const totalPages = Math.max(1, Math.ceil(list.length / ORDER_PAGE_SIZE));
-  orderPage = Math.min(orderPage, totalPages);
-  const items = list.slice((orderPage - 1) * ORDER_PAGE_SIZE, orderPage * ORDER_PAGE_SIZE);
-
-  document.getElementById("orders-table-body").innerHTML = items.map((o) => `
-    <tr>
-      <td><input type="checkbox"></td>
-      <td class="badge-code">${o.ref}</td>
-      <td><div class="cell-user"><div class="avatar">${o.user.split(" ").map((w) => w[0]).join("")}</div><div><div class="cu-name">${o.user}</div><div class="cu-sub">${o.email}</div></div></div></td>
-      <td><div class="event-mini"><span class="dot"></span>${o.event}</div><div class="cu-sub">${o.eventDate}</div></td>
-      <td>${o.ticketType}</td>
-      <td>${o.qty}</td>
-      <td style="font-weight:700;">${formatFCFA(o.amount)}</td>
-      <td><span class="pay-cell">${methodIcon(o.method)}${o.method}</span></td>
-      <td>${orderStatusBadge(o.status)}</td>
-      <td>${o.date}<div class="cu-sub">${o.time}</div></td>
-      <td class="row-actions"><button class="icon-action" title="Plus">${icon("dots")}</button></td>
-    </tr>`).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:30px;">Aucune commande trouvée</td></tr>`;
-
-  document.getElementById("pagination-info").textContent = `Affichage de 1 à ${items.length} sur ${list.length} commandes`;
-  let pagesHTML = `<button ${orderPage === 1 ? "disabled" : ""} data-page="prev">‹</button>`;
-  for (let p = 1; p <= totalPages; p++) pagesHTML += `<button class="${p === orderPage ? "active" : ""}" data-page="${p}">${p}</button>`;
-  pagesHTML += `<button ${orderPage === totalPages ? "disabled" : ""} data-page="next">›</button>`;
-  document.getElementById("pagination-pages").innerHTML = pagesHTML;
-  document.querySelectorAll("[data-page]").forEach((btn) => btn.addEventListener("click", () => {
-    const p = btn.getAttribute("data-page");
-    if (p === "prev") orderPage--; else if (p === "next") orderPage++; else orderPage = Number(p);
-    renderOrdersTable();
-  }));
+function renderTable() {
+  const all = loadAdminState().tickets;
+  const list = filteredTickets();
+  const pages = Math.max(1, Math.ceil(list.length / TK_PAGE));
+  tkPage = Math.min(tkPage, pages);
+  const items = list.slice((tkPage - 1) * TK_PAGE, tkPage * TK_PAGE);
+  const body = document.getElementById("orders-table-body");
+  body.innerHTML = items.length ? items.map(t => {
+    const lbl = ticketStatusLabel(t);
+    return "<tr><td></td><td><strong>" + escapeHTML(t.number) + "</strong></td><td>" + escapeHTML(t.participantName) + "</td><td>" + escapeHTML(t.eventTitle) + "</td><td>" + escapeHTML(t.ticketType) + "</td><td>1</td><td>" + formatFCFA(t.price) + "</td><td>" + paymentIconByLabel(t.method) + " " + escapeHTML(t.method) + "</td><td>" + orderBadge(lbl) + (t.status === "USED" ? ' <span class="badge badge-gray">Utilisé</span>' : "") + "</td><td>" + escapeHTML(t.date) + '<div class="cu-sub">' + escapeHTML(t.time) + '</div></td><td class="row-actions"><button class="icon-action" data-qr="' + escapeHTML(t.number) + '" title="Voir le QR">' + icon("qrcode") + "</button>" + (t.status === "REFUNDED" ? "" : '<button class="icon-action" data-refund="' + escapeHTML(t.number) + '" title="Rembourser">' + icon("refund") + "</button>") + "</td></tr>";
+  }).join("") : '<tr><td colspan="11" class="empty-cell">' + (all.length ? emptyStateHTML("search", "Aucun résultat", "Aucun billet ne correspond à ce filtre.") : emptyStateHTML("ticket", "Pas de billet ni de commande", "Aucune vente pour le moment. Utilisez « Ajouter un billet ».")) + "</td></tr>";
+  document.getElementById("pagination-info").textContent = list.length ? "Affichage de " + ((tkPage - 1) * TK_PAGE + 1) + " à " + Math.min(tkPage * TK_PAGE, list.length) + " sur " + list.length : "0 billet";
+  let ph = '<button ' + (tkPage === 1 ? "disabled" : "") + ' data-page="prev">‹</button>';
+  for (let p = 1; p <= pages; p++) ph += '<button class="' + (p === tkPage ? "active" : "") + '" data-page="' + p + '">' + p + "</button>";
+  ph += '<button ' + (tkPage === pages ? "disabled" : "") + ' data-page="next">›</button>';
+  document.getElementById("pagination-pages").innerHTML = ph;
+  document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { const p = b.getAttribute("data-page"); if (p === "prev") tkPage--; else if (p === "next") tkPage++; else tkPage = Number(p); renderTable(); }));
+  document.querySelectorAll("[data-qr]").forEach(b => b.addEventListener("click", () => showQR(b.getAttribute("data-qr"))));
+  document.querySelectorAll("[data-refund]").forEach(b => b.addEventListener("click", () => { refundTicket(b.getAttribute("data-refund")); showToast("Billet remboursé", "success"); refresh(); }));
+  if (typeof initTableScrollHints === "function") initTableScrollHints();
 }
 
-function renderTicketsByEvent() {
-  document.getElementById("tickets-by-event").innerHTML = EVENT_TICKET_SALES.map((e) => `
-    <div class="ev-sales-row">
-      <div class="thumb" style="background-image:${e.gradient}"></div>
-      <div class="es-body">
-        <div class="es-name">${e.title}</div>
-        <div class="es-sub">${formatNumber(e.sold)} billets</div>
-        <div class="progress-bg"><div class="progress-fill" style="width:${e.pct}%"></div></div>
-      </div>
-      <div class="es-pct">${e.pct}%</div>
-    </div>`).join("");
+function renderChart() {
+  const el = document.getElementById("tickets-chart");
+  const s = loadAdminState();
+  if (!s.tickets.length) { el.innerHTML = emptyStateHTML("chart", "Aucune vente", "La courbe apparaîtra après la première vente."); return; }
+  const n = tkRange; const ser = lastNDaysSeries(s, n); const step = Math.ceil(n / 12);
+  renderLineChart(el, { labels: ser.labels.filter((_, i) => i % step === 0 || i === n - 1), values: ser.values, color: "#2E6BF0", tooltipLabel: ser.values[ser.values.length - 1] + " billets" });
+}
+function lastNDaysSeries(state, n) {
+  const labels = [], values = [];
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const key = pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); labels.push(pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1)); values.push(state.tickets.filter(t => t.date === key && t.status !== "REFUNDED").length); }
+  return { labels, values };
+}
+
+function renderPaymentDonut() {
+  const ring = document.getElementById("payment-donut"), legend = document.getElementById("payment-legend");
+  const tr = loadAdminState().transactions.filter(t => t.status === "Réussi");
+  if (!tr.length) { ring.style.background = "none"; ring.innerHTML = emptyStateHTML("card", "Aucun paiement", ""); legend.innerHTML = ""; return; }
+  const colors = ["#2E6BF0", "#7C3AED", "#0D9488", "#F59E0B", "#DC2626", "#0EA5E9"];
+  const by = {}; tr.forEach(t => by[t.method] = (by[t.method] || 0) + t.amount);
+  const segs = Object.keys(by).map((k, i) => ({ label: k, value: by[k], color: colors[i % 6] }));
+  renderDonutChart(ring, legend, { segments: segs, centerLabel: "FCFA", centerValue: formatCompact(tr.reduce((a, t) => a + t.amount, 0)) });
+}
+
+function renderByEvent() {
+  const el = document.getElementById("tickets-by-event"); const s = loadAdminState();
+  if (!s.tickets.length) { el.innerHTML = emptyStateHTML("calendar", "Pas d'événement", "Aucun billet vendu."); return; }
+  const by = {}; s.tickets.filter(t => t.status !== "REFUNDED").forEach(t => by[t.eventTitle] = (by[t.eventTitle] || 0) + 1);
+  const max = Math.max(...Object.values(by), 1);
+  el.innerHTML = Object.keys(by).map(k => '<div class="side-event-row"><div class="thumb" style="background-image:linear-gradient(135deg,#1D4ED8,#60A5FA)"></div><div style="flex:1;min-width:0;"><div class="se-name">' + escapeHTML(k) + '</div><div class="se-sub">' + by[k] + ' billet(s)</div><div class="progress-bg"><div class="progress-fill" style="width:' + Math.round(by[k] / max * 100) + '%"></div></div></div></div>').join("");
 }
 
 function renderLastTransactions() {
-  document.getElementById("last-transactions").innerHTML = RECENT_TRANSACTIONS.map((t) => `
-    <div class="txn-row">
-      <div class="txn-icon">${paymentIcon(t.icon)}</div>
-      <div><div class="txn-label">${t.label}</div><div class="txn-sub badge-code" style="background:none;color:var(--text-faint);padding:0;">${t.ref}</div></div>
-      <div class="txn-amount ${t.positive ? "pos" : "neg"}">${t.amount}<span class="txn-time">${t.time}</span></div>
-    </div>`).join("");
+  const el = document.getElementById("last-transactions"); const tr = loadAdminState().transactions.slice(0, 5);
+  if (!tr.length) { el.innerHTML = emptyStateHTML("wallet", "Aucune transaction", ""); return; }
+  el.innerHTML = tr.map(t => '<div class="list-card-item"><div class="lci-icon" style="background:var(--blue-100);">' + paymentIconByLabel(t.method) + '</div><div><div class="lci-title">' + (t.status === "Remboursé" ? "Remboursement" : "Paiement reçu") + " (" + escapeHTML(t.method) + ')</div><div class="lci-sub">' + escapeHTML(t.ref) + '</div></div><div class="lci-time">' + (t.status === "Remboursé" ? "- " : "+ ") + formatFCFA(t.amount) + "<br>" + timeAgo(t.iso) + "</div></div>").join("");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderTicketsChart(30);
-  renderPaymentDonut();
-  renderOrdersTable();
-  renderTicketsByEvent();
-  renderLastTransactions();
+function showQR(number) {
+  const t = findTicket(number); if (!t) return;
+  renderRealQR(document.getElementById("new-ticket-qr"), t.number, 220);
+  document.getElementById("new-ticket-number").textContent = t.number;
+  document.getElementById("new-ticket-info").textContent = t.participantName + " · " + t.eventTitle + " · " + t.ticketType;
+  qrModal.open();
+}
 
-  document.querySelectorAll("#ticket-range-tabs button").forEach((btn) => btn.addEventListener("click", () => {
-    document.querySelectorAll("#ticket-range-tabs button").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    renderTicketsChart(btn.getAttribute("data-range"));
-  }));
-  document.getElementById("order-search").addEventListener("input", () => { orderPage = 1; renderOrdersTable(); });
-  document.getElementById("order-status-filter").addEventListener("change", () => { orderPage = 1; renderOrdersTable(); });
-  document.querySelectorAll(".quick-actions .btn").forEach((btn) => btn.addEventListener("click", () => showToast("Action simulée (démo front-end)", "")));
+function exportCSV() {
+  const rows = loadAdminState().tickets;
+  if (!rows.length) { showToast("Aucun billet à exporter", "error"); return; }
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = ["Numéro;Participant;Événement;Type;Prix;Paiement;Statut;Date;Heure"].concat(rows.map(t => [t.number, t.participantName, t.eventTitle, t.ticketType, t.price, t.method, ticketStatusLabel(t), t.date, t.time].map(q).join(";"))).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "billets-kiffevent.csv"; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function refresh() { renderStats(); renderTable(); renderChart(); renderPaymentDonut(); renderByEvent(); renderLastTransactions(); }
+
+document.addEventListener("DOMContentLoaded", () => {
+  refresh();
+  addTkModal = bindModal(document.getElementById("open-add-ticket"), "add-ticket-modal", "close-add-ticket");
+  qrModal = bindModal(null, "show-ticket-qr-modal", "close-ticket-qr");
+  document.getElementById("open-add-ticket").addEventListener("click", () => {
+    const ev = loadAdminState().currentEvent; const f = document.getElementById("t-event");
+    if (ev && !f.value) f.value = ev.title;
+  });
+  document.getElementById("export-csv").addEventListener("click", exportCSV);
+  document.getElementById("order-search").addEventListener("input", () => { tkPage = 1; renderTable(); });
+  document.getElementById("order-status-filter").addEventListener("change", () => { tkPage = 1; renderTable(); });
+  document.querySelectorAll("#ticket-range-tabs button").forEach(b => { b.classList.toggle("active", Number(b.dataset.range) === tkRange); b.addEventListener("click", () => { document.querySelectorAll("#ticket-range-tabs button").forEach(x => x.classList.remove("active")); b.classList.add("active"); tkRange = Number(b.dataset.range); renderChart(); }); });
+  document.getElementById("add-ticket-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const t = addTicket({ eventTitle: document.getElementById("t-event").value.trim(), participantName: document.getElementById("t-participant").value, ticketType: document.getElementById("t-type").value, price: document.getElementById("t-price").value, method: document.getElementById("t-method").value });
+    e.target.reset(); addTkModal.close(); refresh(); showQR(t.number); showToast("Billet " + t.number + " créé", "success");
+  });
 });
