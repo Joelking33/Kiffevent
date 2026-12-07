@@ -1,45 +1,18 @@
-# Espace Client — en attente
+# Espace Client
 
-Ce dossier est réservé à l'espace **Client** de KiffEvent (découverte
-d'événements, achat de billets, mes billets, revente, favoris, etc.).
+Espace autonome (même modèle que `admin/`, `staff/`) : HTML dans ce dossier, un CSS par page dans `css/`, un JS par page dans `js/`.
 
-## Structure attendue
+| Page | CSS | JS |
+|---|---|---|
+| `evenements.html` (liste + filtres) | `client-evenements.css` | `client-evenements.js` |
+| `evenement.html` (détail) | `client-evenement.css` | `client-evenement.js` |
+| `commande.html` (achat) | `client-commande.css` | `client-commande.js` |
+| `connexion.html` | `client-connexion.css` | — |
 
-Cet espace doit être **entièrement autonome**, sur le même modèle que
-`admin/` et `staff/` : votre HTML, votre CSS et votre JS restent dans
-ce dossier. Vous n'avez besoin d'aller nulle part ailleurs pour
-travailler.
+- `css/base-client.css` : socle commun (copie de la feuille de la page d'accueil).
+- `js/client-data.js` : données des événements (détail + commande) ; `js/client-common.js` : en-tête, menu, choix du profil.
+- `images/` : visuels de la page liste.
+- La **page d'accueil** est à la racine du dépôt (`../index.html`, `../styles.css`, `../script.js`, `../img/`).
+- Logo partagé : `../assets/logos/`.
 
-```
-client/
-├── index.html
-├── evenements.html
-├── ... (les autres écrans)
-├── css/
-│   ├── base-client.css       socle : variables, header, footer, composants communs
-│   └── client-*.css          un fichier par écran
-└── js/
-    ├── client-data.js        données de démo + état localStorage
-    └── client-*.js           un fichier par écran
-```
-
-Un fichier CSS et un fichier JS par page, jamais un fichier unique pour
-tout l'espace — comme pour les 3 autres.
-
-## Avant de commencer à coder
-
-1. Lire `../shared/data-contract.md` — les noms de champs et de statuts
-   à utiliser dans vos données de démonstration, pour que la fusion ne
-   demande pas de tout renommer.
-2. Le logo et la couleur secondaire de la plateforme (orange ou violet)
-   ne sont pas encore tranchés — voir la section correspondante dans le
-   README racine avant de figer votre charte de couleurs.
-3. Le logo partagé se trouve dans `../assets/logos/` — référencez-le
-   depuis vos pages via `../assets/logos/...` (un niveau au-dessus de
-   `client/`, comme depuis `admin/` et `staff/`).
-
-## Ce qui appartient à Fab et qu'on ne modifie pas
-
-`admin/` et `staff/` sont entièrement autonomes eux aussi : vous n'avez
-jamais besoin d'y entrer, même par accident, puisque rien dans
-`client/` n'en dépend.
+Source de données unique : `js/client-data.js` (`window.KIFF.events`) alimente la liste, la fiche et la commande, avec le même identifiant (`evenement.html?id=...`, `commande.html?id=...`). Les événements créés par un organisateur (`localStorage["kiffevent:createdEvents"]`) apparaissent partout automatiquement.

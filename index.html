@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KiffEvent — Trouve. Réserve. Kiffe l'instant.</title>
+  <meta name="description" content="Plateforme de découverte et réservation d'événements en Afrique." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <a class="logo" href="index.html">
+      <span class="logo-mark">✦</span>
+      <span>Kiff<span>Event</span></span>
+    </a>
+
+    <nav class="main-nav">
+      <a class="active" href="#accueil">Accueil</a>
+      <a href="client/evenements.html">Événements</a>
+      <a href="#categories">Catégories</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#apropos">À propos</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="icon-btn notification" aria-label="Notifications">♧<i></i></button>
+      <button class="btn btn-light" id="loginBtn">Connexion</button>
+      <button class="btn btn-primary" id="signupBtn" aria-haspopup="dialog">S'inscrire</button>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  </header>
+
+  <main id="accueil">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">★ &nbsp; LA PLATEFORME N°1 EN AFRIQUE</div>
+        <h1>Trouve. Réserve.<br><strong>Kiffe l'instant.</strong></h1>
+        <p>Découvrez, réservez et vivez les meilleurs événements partout en Afrique. Concerts, théâtre, sport, conférences et bien plus encore.</p>
+
+        <form class="search-box" id="searchForm">
+          <span class="search-icon">⌕</span>
+          <input id="searchInput" type="search" placeholder="Rechercher un événement, un artiste, un lieu..." />
+          <button type="submit" aria-label="Rechercher">⌕</button>
+        </form>
+
+        <div class="filters">
+          <button class="filter-btn" data-filter="location">⌖ <span>Lieu</span></button>
+          <button class="filter-btn" data-filter="date">▣ <span>Date</span></button>
+          <button class="filter-btn" data-filter="category">☷ <span>Toutes catégories</span></button>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <div class="stage-glow"></div>
+        <div class="hero-orb orb-a"></div>
+        <div class="hero-orb orb-b"></div>
+        <div class="crowd">
+          <span>•</span><span>•</span><span>•</span><span>•</span><span>•</span><span>•</span>
+          <span>•</span><span>•</span><span>•</span><span>•</span><span>•</span><span>•</span>
+        </div>
+        <div class="person">
+          <img src="img/Dame.png" alt ="Person" class="img">
+        </div>
+
+        <div class="event-float">
+          <span class="mini-badge">EN VEDETTE</span>
+          <h4>Fally Ipupa Live Abidjan 2024</h4>
+          <p>▣ &nbsp;28 Sept. 2024&nbsp; • &nbsp;20h00</p>
+          <p>⌖ &nbsp;Palais de la Culture</p>
+          <div class="attendees"><span>●</span><span>●</span><span>●</span><b>+128</b><strong>♥ 1.2K</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="categories" id="categories">
+      <button class="category active" data-category="Concerts"><span class="cat-icon purple">♫</span>Concerts</button>
+      <button class="category" data-category="Sport"><span class="cat-icon orange">◉</span>Sport</button>
+      <button class="category" data-category="Théâtre"><span class="cat-icon pink">♜</span>Théâtre</button>
+      <button class="category" data-category="Conférences"><span class="cat-icon blue">♩</span>Conférences</button>
+      <button class="category" data-category="Festivals"><span class="cat-icon green">✦</span>Festivals</button>
+      <button class="category" data-category="Formation"><span class="cat-icon gold">▤</span>Formation</button>
+      <button class="category" data-category="Autres"><span class="cat-icon gray">•••</span>Autres</button>
+    </section>
+
+    <section class="stats">
+      <div><span class="stat-icon purple-text">▣</span><strong>12K+</strong><small>Événements</small></div>
+      <div><span class="stat-icon purple-text">♢</span><strong>250K+</strong><small>Billets vendus</small></div>
+      <div><span class="stat-icon purple-text">♧</span><strong>5K+</strong><small>Organisateurs</small></div>
+      <div><span class="stat-icon gold-text">☆</span><strong>4.8/5</strong><small>Satisfaction</small></div>
+    </section>
+
+    <section class="events-section" id="evenements">
+      <div class="section-heading">
+        <h2>Événements à la une <span>🔥</span></h2>
+        <button id="seeAll">Voir tous les événements <b>→</b></button>
+      </div>
+
+      <div class="events-wrap">
+        <button class="carousel-btn prev" id="prevBtn">‹</button>
+        <div class="events-grid" id="eventsGrid"></div>
+        <button class="carousel-btn next" id="nextBtn">›</button>
+      </div>
+    </section>
+
+    <section class="how-section" id="comment">
+      <div class="section-heading how-heading">
+        <div>
+          <span class="section-kicker">SIMPLE ET RAPIDE</span>
+          <h2>Comment ça marche&nbsp;?</h2>
+        </div>
+        <p>Votre prochaine sortie en trois étapes.</p>
+      </div>
+
+      <div class="how-steps">
+        <article class="how-step">
+          <span class="step-number">01</span>
+          <div>
+            <h3>Trouvez votre événement</h3>
+            <p>Recherchez par nom, catégorie ou lieu pour découvrir les événements qui vous correspondent.</p>
+          </div>
+        </article>
+        <article class="how-step">
+          <span class="step-number">02</span>
+          <div>
+            <h3>Choisissez vos billets</h3>
+            <p>Consultez les détails, sélectionnez votre formule et ajoutez vos billets en quelques clics.</p>
+          </div>
+        </article>
+        <article class="how-step">
+          <span class="step-number">03</span>
+          <div>
+            <h3>Vivez le moment</h3>
+            <p>Finalisez votre réservation et profitez pleinement de votre événement.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="apropos">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="logo" href="#accueil" aria-label="Retour à l'accueil">
+          <span class="logo-mark">✦</span>
+          <span>Kiff<span>Event</span></span>
+        </a>
+        <p>La plateforme qui vous aide à trouver, réserver et vivre les meilleurs événements en Afrique.</p>
+      </div>
+      <div class="footer-column">
+        <h3>Explorer</h3>
+        <a href="client/evenements.html">Événements</a>
+        <a href="#categories">Catégories</a>
+        <a href="#comment">Comment ça marche</a>
+      </div>
+      <div class="footer-column">
+        <h3>À propos</h3>
+        <a href="#apropos">Notre mission</a>
+        <a href="#apropos">Contact</a>
+        <a href="#apropos">Aide</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 KiffEvent. Tous droits réservés.</span>
+      <span>Fait pour les passionnés d'expériences.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose">×</button>
+      <div class="modal-logo">✦</div>
+      <h3 id="modalTitle">Connexion</h3>
+      <p>Cette démo est 100% front-end. Aucun compte ni backend n'est requis.</p>
+      <input class="modal-input" placeholder="Votre adresse e-mail" type="email">
+      <button class="btn btn-primary full">Continuer</button>
+    </div>
+  </div>
+
+  <!-- Menu de choix du profil : s'ouvre avec le bouton « S'inscrire » -->
+  <div class="modal" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleTitle">
+    <div class="modal-card role-card">
+      <button class="modal-close" id="roleClose" type="button" aria-label="Fermer">×</button>
+      <div class="modal-logo">✦</div>
+      <h3 id="roleTitle">Comment souhaitez-vous utiliser KiffEvent&nbsp;?</h3>
+      <p>Choisissez le profil qui vous correspond, puis cliquez sur «&nbsp;Continuer&nbsp;».</p>
+
+      <form id="roleForm" novalidate>
+        <fieldset class="role-options">
+          <legend class="sr-only">Votre profil</legend>
+
+          <label class="role-opt">
+            <input type="radio" name="role" value="client">
+            <span class="role-box">
+              <span class="role-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9.5V6.8A1.8 1.8 0 0 1 4.8 5h14.4A1.8 1.8 0 0 1 21 6.8v2.7a2.5 2.5 0 0 0 0 5v2.7a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2v-2.7a2.5 2.5 0 0 0 0-5z"/><path d="M14.5 5.5v2M14.5 11v2M14.5 16.5v2"/></svg></span>
+              <span class="role-text">
+                <strong>En tant que client</strong>
+                <small>Découvrez des événements, réservez vos billets et retrouvez vos favoris.</small>
+              </span>
+            </span>
+          </label>
+
+          <label class="role-opt">
+            <input type="radio" name="role" value="organisateur">
+            <span class="role-box">
+              <span class="role-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.6"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></span>
+              <span class="role-text">
+                <strong>En tant qu’organisateur</strong>
+                <small>Publiez vos événements, vendez des billets et suivez vos ventes.</small>
+              </span>
+            </span>
+          </label>
+        </fieldset>
+
+        <button class="btn btn-primary full role-continue" id="roleContinue" type="submit" disabled>Continuer</button>
+        <p class="role-hint" id="roleHint" aria-live="polite">Sélectionnez une option pour continuer.</p>
+      </form>
+    </div>
+  </div>
+
+  <script src="client/js/client-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
