@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base-client.css" />
   <link rel="stylesheet" href="css/client-evenement.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="Détails de l'événement, billets disponibles et réservation sécurisée sur KiffEvent.">
 </head>
 <body>
   <!-- Icônes -->
@@ -66,6 +69,7 @@
       <button class="icon-btn ev-hd-share" type="button" data-share aria-label="Partager l’événement">
         <svg class="ev-i"><use href="#i-share"/></svg>
       </button>
+      <a class="btn btn-light ev-guest" data-auth="guest" href="connexion.html">Connexion</a>
     </div>
   </header>
 
@@ -74,10 +78,13 @@
     <p class="ev-loading">Chargement de l’événement…</p>
   </main>
 
+  <footer class="u-foot"><div class="u-foot-in"><span>© KiffEvent</span><nav aria-label="Informations légales"><a href="cgu.html">Conditions générales</a><a href="confidentialite.html">Confidentialité</a><a href="remboursement.html">Remboursement</a><a href="aide.html">Aide et contact</a></nav></div></footer>
   <div class="toast" id="toast"></div>
 
   <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
   <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
   <script src="js/client-evenement.js"></script>
 </body>
 </html>

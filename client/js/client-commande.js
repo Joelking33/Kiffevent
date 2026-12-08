@@ -15,27 +15,8 @@
   const pad = n => String(n).padStart(2, "0");
   const root = $("#coRoot");
 
-  /* ---------- QR décoratif (démo) : motif déterministe, pas un vrai code scannable ---------- */
-  function mulberry32(seed) {
-    return function () {
-      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function qrSvg(seed, size) {
-    const n = 9, rnd = mulberry32(seed);
-    const corner = (x, y) => (x < 3 && y < 3) || (x < 3 && y >= n - 3) || (x >= n - 3 && y < 3);
-    let cells = "";
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      let on;
-      if (corner(x, y)) { const lx = x % 3, ly = y % 3; on = !(lx === 1 && ly === 1); }
-      else on = rnd() > 0.55;
-      if (on) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
-    }
-    return `<svg viewBox="0 0 ${n} ${n}" width="${size}" height="${size}" role="img" aria-label="Code QR du billet"><rect width="${n}" height="${n}" fill="#fff"/><g fill="#171323">${cells}</g></svg>`;
-  }
+  /* ---------- QR code réel (numéro de billet KEV-..., lisible par le scanner Staff) ---------- */
+  const qrSvg = (text, size) => ClientUI.qrSvg(text, size);
 
   /* ---------- Moyens de paiement ---------- */
   const METHODS = [
@@ -50,10 +31,11 @@
     { id: "virement", name: "Virement bancaire", tag: "secure", fee: 0, color: "#495164", glyph: "VB" }
   ];
   const ALL_METHODS = METHODS.concat(MORE_METHODS);
-  const PROMO_CODES = { KIFF10: 0.10 };
 
   /* ---------- Panier transmis par la page événement ---------- */
   const qId = new URLSearchParams(location.search).get("id");
+  const me = ClientAPI.currentUser();
+  if (!me) { location.replace("connexion.html?next=" + encodeURIComponent("commande.html" + location.search)); return; }
   let cart = null;
   try { cart = JSON.parse(sessionStorage.getItem("kiffevent:checkout") || "null"); } catch (_) {}
 
@@ -72,7 +54,7 @@
     eventId: cart ? cart.eventId : qId,
     step: 1,
     items: cart ? cart.items.map(t => Object.assign({}, t)) : [],
-    buyer: { fullName: "Joel King", email: "joel.king@example.com", phone: "" },
+    buyer: { fullName: me.name, email: me.email, phone: me.phone || "" },
     accept: false,
     method: "wave",
     moreOpen: false,
@@ -86,7 +68,7 @@
 
   /* ---------- Calculs ---------- */
   function subtotal() { return state.items.reduce((s, t) => s + t.qty * t.price, 0); }
-  function serviceFee() { const st = subtotal(); return st > 0 ? Math.round(st * 0.05 / 500) * 500 || Math.round(st * 0.05) : 0; }
+  function serviceFee() { return ClientAPI.Fees.service(subtotal()); }
   function methodFee() { const m = ALL_METHODS.find(x => x.id === state.method); return m ? m.fee : 0; }
   function discount() { return Math.round(subtotal() * state.promoPct); }
   function grandTotal() { return Math.max(0, subtotal() - discount() + serviceFee() + methodFee()); }
@@ -109,6 +91,9 @@
     else window.showToast("Votre panier est vide.");
   });
 
+  $("#coAv").textContent = ClientUI.initials(me.name);
+  $("#coName").textContent = me.name.split(" ")[0];
+  $("#coLogout").addEventListener("click", async e => { e.preventDefault(); await ClientAPI.logout(); try { sessionStorage.removeItem("kiffevent:checkoutState"); } catch (_) {} location.href = "connexion.html"; });
   const profileBtn = $("#coProfileBtn"), profileMenu = $("#coMenu");
   function closeProfileMenu() { profileMenu.hidden = true; profileBtn.setAttribute("aria-expanded", "false"); }
   profileBtn.addEventListener("click", e => {
@@ -238,7 +223,7 @@
         </div>
         <label class="co-check">
           <input type="checkbox" id="fAccept" ${state.accept ? "checked" : ""}>
-          <span>J’accepte les <a href="#" data-soon="Les conditions générales seront bientôt disponibles.">Conditions générales</a> et la <a href="#" data-soon="La politique de confidentialité sera bientôt disponible.">Politique de confidentialité</a>.</span>
+          <span>J’accepte les <a href="cgu.html" target="_blank" rel="noopener">Conditions générales</a> et la <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a>.</span>
         </label>
         <p class="co-error" id="errAccept"></p>
       </form>
@@ -257,8 +242,8 @@
     let ok = true;
     $("#errName").textContent = ""; $("#errEmail").textContent = ""; $("#errPhone").textContent = ""; $("#errAccept").textContent = "";
     if (!name) { $("#errName").textContent = "Merci d’indiquer votre nom complet."; ok = false; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("#errEmail").textContent = "Adresse e-mail invalide."; ok = false; }
-    if (phone && phone.replace(/\D/g, "").length < 8) { $("#errPhone").textContent = "Numéro de téléphone invalide."; ok = false; }
+    if (!ClientAPI.Validate.email(email)) { $("#errEmail").textContent = "Adresse e-mail invalide."; ok = false; }
+    if (phone && !ClientAPI.Validate.phone(phone)) { $("#errPhone").textContent = ClientAPI.MESSAGES.phone; ok = false; }
     if (!accept) { $("#errAccept").textContent = "Merci d’accepter les conditions pour continuer."; ok = false; }
     if (ok) state.buyer = { fullName: name, email, phone };
     else window.showToast("Merci de corriger les champs en rouge.");
@@ -350,7 +335,7 @@
         ${state.promoMsg ? `<p class="co-promo-note ${state.promoPct ? "ok" : "bad"}">${esc(state.promoMsg)}</p>` : ""}
         <div class="co-secure-note">${ico("shield")}<span>Paiement 100% sécurisé. Vos données sont protégées par un cryptage SSL 256 bits.</span></div>
         <button class="co-pay-btn" type="button" id="payBtn" ${itemCount() === 0 ? "disabled" : ""}>${ico("lock")}Payer ${fcfa(total)}</button>
-        <p class="co-pay-note">${ico("lock")}En cliquant sur « Payer », vous acceptez nos <a href="#" data-soon="Les conditions générales seront bientôt disponibles.">Conditions générales</a> et <a href="#" data-soon="La politique de confidentialité sera bientôt disponible.">Politique de confidentialité</a>.</p>
+        <p class="co-pay-note">${ico("lock")}En cliquant sur « Payer », vous acceptez nos <a href="cgu.html" target="_blank" rel="noopener">Conditions générales</a> et <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a>.</p>
         ` : ""}
       </aside>`;
   }
@@ -365,12 +350,14 @@
     if (payBtn) payBtn.addEventListener("click", submitOrder);
   }
 
-  function applyPromo() {
+  async function applyPromo() {
     const code = $("#promoInput").value.trim();
     state.promo = code;
     if (!code) { state.promoMsg = ""; state.promoPct = 0; }
-    else if (PROMO_CODES[code.toUpperCase()]) { state.promoPct = PROMO_CODES[code.toUpperCase()]; state.promoMsg = `Code appliqué : −${Math.round(state.promoPct * 100)}% sur vos billets.`; }
-    else { state.promoPct = 0; state.promoMsg = "Code promo invalide."; }
+    else {
+      try { const r = await ClientAPI.validatePromo(code, state.eventId); state.promoPct = r.pct; state.promoMsg = `Code appliqué : −${Math.round(r.pct * 100)}% sur vos billets.`; }
+      catch (err) { state.promoPct = 0; state.promoMsg = err.message || "Code promo invalide."; }
+    }
     persist(); renderSummary();
   }
 
@@ -384,38 +371,26 @@
   /* ==========================================================
      Soumission de la commande (démo, sans paiement réel)
      ========================================================== */
-  function submitOrder() {
+  async function submitOrder() {
     if (itemCount() === 0) { window.showToast("Choisissez au moins un billet."); return; }
     const payBtn = $("#payBtn");
     if (payBtn) { payBtn.disabled = true; payBtn.innerHTML = ico("lock") + "Paiement en cours…"; }
-
-    setTimeout(() => {
-      const d = new Date();
-      const orderNumber = `KE${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const method = ALL_METHODS.find(m => m.id === state.method);
-      let n = 0;
-      const flat = [];
-      state.items.filter(t => t.qty > 0).forEach(t => { for (let i = 0; i < t.qty; i++) flat.push({ name: t.name, desc: t.desc, num: ++n }); });
-
-      const order = {
-        orderNumber, eventId: state.eventId, title: cart.title, image: cart.image,
-        dateLabel: cart.dateLabel, time: cart.time, place: cart.place,
-        items: state.items.filter(t => t.qty > 0).map(t => ({ name: t.name, qty: t.qty, price: t.price })),
-        subtotal: subtotal(), discount: discount(), serviceFee: serviceFee(), methodFee: methodFee(),
-        total: grandTotal(), method: method ? method.name : state.method,
-        buyer: state.buyer, tickets: flat, at: new Date().toISOString()
-      };
-
-      try {
-        const orders = JSON.parse(localStorage.getItem("kiffevent:orders") || "[]");
-        orders.push(order);
-        localStorage.setItem("kiffevent:orders", JSON.stringify(orders));
-      } catch (_) {}
+    try {
+      // Paiement simulé (aucun opérateur branché). Le prix et le stock sont revérifiés par l'API.
+      const order = await ClientAPI.createOrder({
+        eventId: state.eventId,
+        items: state.items.map(t => ({ id: t.id, qty: t.qty })),
+        buyer: state.buyer, method: state.method, promoCode: state.promoPct ? state.promo : ""
+      });
       try { sessionStorage.removeItem("kiffevent:checkout"); } catch (_) {}
-
       state.order = order; state.step = 4; persist(); render();
       window.showToast("Commande confirmée. Merci pour votre confiance !");
-    }, 700);
+    } catch (err) {
+      if (err.code === "AUTH") { location.href = "connexion.html?next=" + encodeURIComponent("commande.html?id=" + state.eventId); return; }
+      if (err.code === "BAD_PROMO") { state.promo = ""; state.promoPct = 0; state.promoMsg = err.message; persist(); window.showToast(err.message); render(); if (payBtn) payBtn.disabled = false; return; }
+      if (/^INVALID_/.test(err.code)) { window.showToast(err.message); state.step = 2; persist(); render(); return; }
+      location.href = "paiement-echoue.html?id=" + encodeURIComponent(state.eventId) + "&reason=" + encodeURIComponent(err.code || "UNKNOWN");
+    }
   }
 
   /* ==========================================================
@@ -440,18 +415,18 @@
             <div class="co-confetti" aria-hidden="true">${confettiHTML()}</div>
             <div class="co-check-circle">${ico("check")}</div>
             <h1>Commande confirmée&nbsp;!</h1>
-            <p>Merci pour votre confiance 🎉</p>
+            <p>Merci pour votre confiance.</p>
           </div>
 
           <div class="co-card co-sent">
             <span class="co-sent-ic">${ico("mail")}</span>
-            <div><strong>Confirmation envoyée</strong><span>${esc(o.buyer.email)}</span></div>
-            <span class="co-pill">Envoyé ✓</span>
+            <div><strong>Billets disponibles dans votre compte</strong><span>${esc(o.buyer.email)}</span></div>
+            <span class="co-pill">Prêt</span>
           </div>
 
           <p class="co-sub co-next-title" style="margin:22px 0 0;font-weight:700;color:var(--text)">Que se passe-t-il ensuite ?</p>
           <div class="co-steps3">
-            <div class="st"><b>${ico("ticket")}</b><strong>Billets envoyés</strong><span>Vos billets électroniques vous sont envoyés par e-mail et disponibles dans votre compte.</span></div>
+            <div class="st"><b>${ico("ticket")}</b><strong>Billets envoyés</strong><span>Vos billets électroniques sont disponibles dans la page « Mes billets » de votre compte.</span></div>
             <span class="arrow">${ico("chev-r")}</span>
             <div class="st"><b>${ico("scan")}</b><strong>Présentez votre billet</strong><span>Le jour de l’événement, présentez le QR code à l’entrée pour accéder à l’événement.</span></div>
             <span class="arrow">${ico("chev-r")}</span>
@@ -465,7 +440,7 @@
 
           <div class="co-card co-help">
             <p><strong>Besoin d’aide&nbsp;?</strong><br>Notre équipe est disponible pour vous accompagner.</p>
-            <button class="co-btn-outline" type="button" data-soon="Le support sera bientôt disponible.">${ico("headset")}Contacter le support</button>
+            <a class="co-btn-outline" href="aide.html">${ico("headset")}Contacter le support</a>
           </div>
         </div>
 
@@ -485,9 +460,9 @@
             <ul class="co-ticket-list">
               ${o.tickets.map(t => `
                 <li>
-                  <span class="qr">${qrSvg(t.num * 97 + o.orderNumber.length, 44)}</span>
+                  <span class="qr">${qrSvg(t.number, 52)}</span>
                   <span class="co-tk-num"><b>${esc((t.name || "").toUpperCase())}</b><strong>${esc(t.desc || "")}</strong></span>
-                  <span class="co-tk-badge">BILLET #${t.num}</span>
+                  <span class="co-tk-badge">${esc(t.number)}</span>
                 </li>`).join("")}
             </ul>
             <button class="co-dl-btn" type="button" id="dlTickets">${ico("download")}Télécharger tous les billets (PDF)</button>
@@ -500,15 +475,7 @@
     const o = state.order;
     $$("[data-soon]", root).forEach(a => a.addEventListener("click", () => window.showToast(a.dataset.soon)));
 
-    $("#seeTickets").addEventListener("click", () => {
-      const box = $("#confTickets");
-      if (window.matchMedia("(max-width:760px)").matches) {
-        box.classList.toggle("force");
-        $("#confLines").classList.toggle("force");
-      }
-      box.scrollIntoView({ behavior: "smooth", block: "center" });
-      box.classList.add("co-flash"); setTimeout(() => box.classList.remove("co-flash"), 2000);
-    });
+    $("#seeTickets").addEventListener("click", () => { location.href = "mes-billets.html"; });
 
     $("#goHome").addEventListener("click", () => { try { sessionStorage.removeItem(SKEY); } catch (_) {} });
 
@@ -517,8 +484,8 @@
       if (!w) { window.showToast("Autorisez les fenêtres pop-up pour télécharger vos billets."); return; }
       const rows = o.tickets.map(t => `
         <div class="pt">
-          <div class="pt-info"><b>${esc((t.name || "").toUpperCase())}</b><p>${esc(t.desc || "")}</p><span>Billet #${t.num} — Commande ${esc(o.orderNumber)}</span></div>
-          <div class="pt-qr">${qrSvg(t.num * 97 + o.orderNumber.length, 96)}</div>
+          <div class="pt-info"><b>${esc((t.name || "").toUpperCase())}</b><p>${esc(t.desc || "")}</p><span>${esc(t.number)} — Commande ${esc(o.orderNumber)}</span></div>
+          <div class="pt-qr">${qrSvg(t.number, 110)}</div>
         </div>`).join("");
       w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Billets — ${esc(o.title)}</title>
         <style>

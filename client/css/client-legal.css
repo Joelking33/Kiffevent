@@ -1,0 +1,16 @@
+body{background:#f4f8fc}
+.u-main{padding:28px clamp(16px,5vw,64px) 56px}
+.lg-wrap{max-width:780px;margin:0 auto;background:#fff;border:1px solid var(--u-line);border-radius:18px;padding:34px clamp(18px,5vw,42px)}
+.lg-wrap h1{margin:0 0 6px;font-size:28px;letter-spacing:-.6px;overflow-wrap:anywhere}
+.lg-upd{margin:0 0 14px;color:var(--muted);font-size:13px}
+.lg-note{background:#fff8e6;border:1px solid #f3dfa6;color:#6b4e00;border-radius:10px;padding:11px 14px;font-size:13px;margin:0 0 22px}
+.lg-wrap section{margin-bottom:20px}
+.lg-wrap h2{margin:0 0 8px;font-size:17px}
+.lg-wrap p{margin:0 0 10px;color:#3a4152;font-size:14.5px;line-height:1.7}
+.faq{display:grid;gap:10px;margin:0 0 26px}
+.faq details{border:1px solid var(--u-line);border-radius:12px;padding:0 16px;background:#fff}
+.faq summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14.5px;list-style-position:outside}
+.faq details[open] summary{color:var(--u-blue-dark)}
+.faq details p{margin:0 0 14px}
+.ct-form{display:grid;gap:0;margin-top:8px}
+@media(max-width:480px){.lg-wrap{padding:24px 16px}.lg-wrap h1{font-size:23px}}

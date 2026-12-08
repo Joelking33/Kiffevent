@@ -1,4 +1,4 @@
-(function(){
+(async function(){
   'use strict';
 
   /* ================= Données (exemples, sans backend) ================= */
@@ -21,7 +21,13 @@
      Les événements créés par un organisateur (localStorage « kiffevent:createdEvents ») y sont déjà fusionnés. */
   const CAT_KEY = {'Concerts':'concerts','Sport':'sport','Théâtre':'theatre','Conférences':'conferences','Festivals':'festivals','Formation':'formation'};
   const today = new Date(); today.setHours(0,0,0,0);
-  const SRC = (window.KIFF && window.KIFF.events) || [];
+  let SRC = [];
+  try { SRC = await ClientAPI.getEvents(); }
+  catch (err) {
+    const g = document.getElementById('grid');
+    if (g) ClientUI.state.error(g, err.message, () => location.reload());
+    return;
+  }
   const EVENTS = SRC.map((e,i) => ({
     id: e.id,                                             // même identifiant que evenement.html?id= et commande.html?id=
     title: e.title,
@@ -31,7 +37,7 @@
     date: KIFF.startDate(e),
     price: Math.min.apply(null, e.tickets.map(t => t.price)),
     rating: e.rating, reviews: e.reviewsCount,
-    featured: e.tag === 'EN VEDETTE',
+    featured: e.tag === 'EN VEDETTE', ended: e.ended,
     order: i, image: e.image
   }));
   const CITIES = [...new Set(EVENTS.map(e => e.city))].sort((a,b) => a.localeCompare(b,'fr'));
@@ -52,9 +58,7 @@
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const shortK = n => n>=1000 ? (n/1000).toFixed(1).replace('.',',')+'k' : String(n);
 
-  let favs = new Set();
-  try { favs = new Set(JSON.parse(localStorage.getItem('kiffevent:favs') || '[]')); } catch(_) {}
-  const saveFavs = () => { try { localStorage.setItem('kiffevent:favs', JSON.stringify([...favs])); } catch(_) {} };
+  let favs = new Set(await ClientAPI.getFavorites());
 
   /* ================= État ================= */
   const state = {q:'', cat:'all', city:'all', from:'', to:'', pmin:0, pmax:MAXP, sort:'recent', view:'grid', page:1};
@@ -93,8 +97,8 @@
 
   function cardHTML(e){
     const c = CAT[e.cat];
-    const label = e.featured ? 'En vedette' : c.b;
-    const badgeCls = e.featured ? 'b-featured' : 'b-'+e.cat;
+    const label = e.ended ? 'Terminé' : (e.featured ? 'En vedette' : c.b);
+    const badgeCls = e.ended ? 'b-ended' : (e.featured ? 'b-featured' : 'b-'+e.cat);
     const d = e.date;
     const dateTxt = `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()} • ${pad(d.getHours())}h${pad(d.getMinutes())}`;
     const price = e.price===0 ? 'Gratuit' : `${fmt(e.price)} <small>FCFA</small>`;
@@ -302,7 +306,7 @@
     if(e.target.closest('[data-reset]')){ resetAll(); return; }
     const fav = e.target.closest('.fav'); if(!fav) return;
     const id = fav.dataset.id, ev = EVENTS.find(x => x.id===id), on = !favs.has(id);
-    on ? favs.add(id) : favs.delete(id); saveFavs();
+    ClientAPI.toggleFavorite(id); on ? favs.add(id) : favs.delete(id);
     fav.setAttribute('aria-pressed', String(on));
     fav.setAttribute('aria-label', `${on?'Retirer des favoris':'Ajouter aux favoris'} : ${ev.title}`);
   });

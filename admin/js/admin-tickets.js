@@ -94,7 +94,7 @@ function showQR(number) {
 function exportCSV() {
   const rows = loadAdminState().tickets;
   if (!rows.length) { showToast("Aucun billet à exporter", "error"); return; }
-  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const q = v => { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };   // neutralise les formules Excel
   const csv = ["Numéro;Participant;Événement;Type;Prix;Paiement;Statut;Date;Heure"].concat(rows.map(t => [t.number, t.participantName, t.eventTitle, t.ticketType, t.price, t.method, ticketStatusLabel(t), t.date, t.time].map(q).join(";"))).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));

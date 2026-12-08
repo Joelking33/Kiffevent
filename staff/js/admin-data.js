@@ -6,7 +6,8 @@
  * Persistance : localStorage (le backend Node/Prisma remplacera ce module).
  */
 const ADMIN_STORAGE_KEY = "kiffevent_admin_state_v2";
-const COMMISSION_RATE = 0.10;
+// Taux de commission : réglable par l'admin (page Sécurité & configuration), 10 % par défaut. Stocké dans kiffevent:settings.
+let COMMISSION_RATE = (function () { try { const v = Number(JSON.parse(localStorage.getItem("kiffevent:settings") || "{}").commissionRate); return v >= 0 && v <= 0.3 ? v : 0.10; } catch (_) { return 0.10; } })();
 
 function formatFCFA(n) { return Number(n || 0).toLocaleString("fr-FR").replace(/[  ]/g, " ") + " FCFA"; }
 function formatNumber(n) { return Number(n || 0).toLocaleString("fr-FR").replace(/[  ]/g, " "); }
@@ -144,7 +145,7 @@ function findTicket(number, state) {
 }
 
 /* ---------------- Validation (Staff) ---------------- */
-function validateScannedTicket(rawText, staffName) {
+function validateScannedTicket(rawText, staffName, allowedEventIds) {
   const staff = staffName || "Staff";
   let out = { result: "NOT_FOUND", code: String(rawText || "").trim() };
   updateAdminState(s => {
@@ -154,7 +155,11 @@ function validateScannedTicket(rawText, staffName) {
       s.lastScans.unshift({ ticketNo: out.code, name: t ? t.participantName : null, type: t ? t.ticketType : null, status, time: p.time, iso: p.iso });
       if (s.lastScans.length > 50) s.lastScans.length = 50;
     };
-    if (!t || t.status === "REFUNDED") {
+    if (t && t.status !== "REFUNDED" && allowedEventIds && allowedEventIds.length && allowedEventIds.indexOf(t.eventId) < 0) {
+      s.scans.rejected++; pushLast("Refusé");
+      logActivity(s, { user: staff, action: "Scan", details: "Billet d'un autre événement : " + t.number + " (" + t.eventTitle + ")", status: "Échec" });
+      out = { result: "WRONG_EVENT", code: t.number, ticket: Object.assign({}, t) };
+    } else if (!t || t.status === "REFUNDED") {
       s.scans.rejected++; pushLast("Refusé");
       logActivity(s, { user: staff, action: "Scan", details: "Billet introuvable ou remboursé : " + out.code, status: "Échec" });
       out = { result: "NOT_FOUND", code: out.code, ticket: t || null };

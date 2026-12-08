@@ -1585,3 +1585,21 @@ tbody tr:hover {
     font-size: 19px;
   }
 }
+/* ---- Compléments (organisateur fonctionnel) ---- */
+.form-error{background:var(--red-bg);color:var(--red-text);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.form-hint{font-size:12.5px;color:var(--text-muted);margin-top:8px}
+.form-field input[aria-invalid="true"],.form-field select[aria-invalid="true"],.form-field textarea[aria-invalid="true"]{border-color:var(--red-text)}
+.check-list{display:flex;flex-direction:column;gap:6px;max-height:140px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.check-list label{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:500}
+.check-list .none{color:var(--text-muted);font-size:13px}
+.ev-cell{display:flex;align-items:center;gap:12px}
+.ev-cell img,.ev-cell .event-thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;flex-shrink:0}
+.tbl-sub{font-size:12px;color:var(--text-muted)}
+.cell-link{color:var(--blue-dark);font-weight:700;text-decoration:none}
+.row-actions .icon-btn{width:auto;padding:0 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.row-actions .icon-btn.danger:hover{background:var(--red-bg);color:var(--red-text);border-color:var(--red-bg)}
+.org-empty-link{color:var(--blue-dark);font-weight:700;cursor:pointer}
+.dash-list .list-row .who{flex:1;min-width:0}
+.dash-list .list-row .qty{white-space:nowrap}
+.org-modal-note{font-size:12.5px;color:var(--text-muted);margin:-4px 0 12px}
+@media (max-width:640px){.row-actions{flex-wrap:wrap}}

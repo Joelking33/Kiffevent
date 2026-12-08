@@ -9,6 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/client-evenements.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta name="description" content="Tous les événements à venir : concerts, festivals, conférences, théâtre. Réservez vos billets en ligne avec KiffEvent.">
+  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="Tous les événements à venir : concerts, festivals, conférences, théâtre. Réservez vos billets en ligne avec KiffEvent.">
 </head>
 <body>
 
@@ -62,8 +66,8 @@
 
     <div class="top-actions">
       <button class="icon-btn" type="button" aria-label="Notifications"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
-      <a class="btn btn-ghost" href="connexion.html">Connexion</a>
-      <a class="btn btn-primary" href="../index.html#inscription">S’inscrire</a>
+      <a class="btn btn-ghost" data-auth="guest" href="connexion.html">Connexion</a>
+      <a class="btn btn-primary" data-auth="guest" href="inscription.html">S’inscrire</a>
       <button class="icon-btn burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mainNav"><svg class="ic"><use href="#i-menu"/></svg></button>
     </div>
   </div>
@@ -189,6 +193,8 @@
 </main>
 
 <script src="js/client-data.js"></script>
+<script src="js/client-api.js"></script>
+<script src="js/client-ui.js"></script>
 <script src="js/client-evenements.js"></script>
 </body>
 </html>

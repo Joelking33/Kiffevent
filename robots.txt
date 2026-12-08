@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /staff/
+Disallow: /organisateur/
+Disallow: /client/commande.html
+Disallow: /client/mes-billets.html
+Disallow: /client/profil.html

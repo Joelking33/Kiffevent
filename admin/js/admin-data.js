@@ -6,7 +6,8 @@
  * Persistance : localStorage (le backend Node/Prisma remplacera ce module).
  */
 const ADMIN_STORAGE_KEY = "kiffevent_admin_state_v2";
-const COMMISSION_RATE = 0.10;
+// Taux de commission : réglable par l'admin (page Sécurité & configuration), 10 % par défaut. Stocké dans kiffevent:settings.
+let COMMISSION_RATE = (function () { try { const v = Number(JSON.parse(localStorage.getItem("kiffevent:settings") || "{}").commissionRate); return v >= 0 && v <= 0.3 ? v : 0.10; } catch (_) { return 0.10; } })();
 
 function formatFCFA(n) { return Number(n || 0).toLocaleString("fr-FR").replace(/[  ]/g, " ") + " FCFA"; }
 function formatNumber(n) { return Number(n || 0).toLocaleString("fr-FR").replace(/[  ]/g, " "); }

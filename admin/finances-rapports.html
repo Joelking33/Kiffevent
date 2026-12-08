@@ -7,6 +7,10 @@
   <title>Finances & rapports · KiffEvent Admin</title>
   <link rel="icon" href="../assets/logos/kiffevent-mark-white.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/admin-finance.css">
+  <script src="js/space-auth.js" data-role="ADMIN" data-session="kiffevent:session:admin"></script>
+  <script src="js/space-guard.js"></script>
+  <meta name="theme-color" content="#1948d6">
+  <meta name="robots" content="noindex,nofollow">
 </head>
 
 <body>
@@ -190,6 +194,7 @@
             <div class="card card-pad">
               <div class="card-title">
                 <h3>Dernières transactions</h3>
+                <button class="btn btn-outline btn-sm" id="fin-export" type="button">Exporter CSV</button>
               </div>
               <div class="table-toolbar">
                 <div class="search-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -242,6 +247,18 @@
               </div>
               <div id="payment-methods-list"></div>
             </div>
+            <div class="card card-pad">
+              <div class="card-title">
+                <h3>Demandes de remboursement</h3>
+              </div>
+              <div id="refunds-list"></div>
+            </div>
+            <div class="card card-pad">
+              <div class="card-title">
+                <h3>Versements aux organisateurs</h3>
+              </div>
+              <div id="payouts-list"></div>
+            </div>
 
           </div>
         </div>
@@ -275,6 +292,16 @@
   <script src="js/admin-data.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/admin-finance.js"></script>
+  <div class="modal-overlay" id="refund-modal">
+    <div class="modal">
+      <div class="modal-head"><h3>Refuser la demande</h3><button type="button" id="close-refund" aria-label="Fermer">&times;</button></div>
+      <form id="refund-form">
+        <p id="refund-info" style="margin:0 0 12px;font-weight:600"></p>
+        <div class="field"><label for="refund-note">Motif (visible par le client)</label><textarea class="input" id="refund-note" rows="3" maxlength="300"></textarea></div>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">Refuser la demande</button></div>
+      </form>
+    </div>
+  </div>
 </body>
 
 </html>

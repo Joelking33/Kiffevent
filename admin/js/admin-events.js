@@ -1,68 +1,119 @@
 /**
- * KIFFEVENT ADMIN — admin-events.js (données réelles uniquement)
- * Phase front : un seul événement de référence (celui que le Staff contrôle).
+ * KIFFEVENT ADMIN — admin-events.js (données réelles)
+ * Lit les événements créés par les organisateurs (kiffevent:createdEvents) et gère leur validation :
+ *   PUBLISHED + reviewStatus PENDING  → à valider
+ *   PUBLISHED + reviewStatus APPROVED → visible côté client
+ * Champs écrits par l'admin : reviewStatus, rejectReason, reviewedAt, reviewedBy, status (SUSPENDED).
  */
-function evStatusBadge(status) { const map = { "Publié": "green", "Brouillon": "amber", "Programmé": "purple", "Terminé": "gray", "Archivé": "gray" }; return '<span class="badge badge-' + (map[status] || "gray") + '">' + escapeHTML(status) + "</span>"; }
-const EV_CATS = ["Musique", "Culture & Arts", "Sport", "Conférence", "Gastronomie", "Solidarité", "Tourisme", "Autres"];
-let evModal = null;
+const EVENTS_KEY = "kiffevent:createdEvents";
+let tab = "tous", rejectId = null, rejectModal = null;
 
-function eventList() { const s = loadAdminState(); return s.currentEvent ? [s.currentEvent] : []; }
+function loadEvents() { try { return JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]"); } catch (_) { return []; } }
+function saveEvents(list) { try { localStorage.setItem(EVENTS_KEY, JSON.stringify(list)); return true; } catch (_) { return false; } }
+function evStart(e) {
+  const p = e.dateISO.split("-"), t = /(\d{1,2})h(\d{2})?/.exec(e.time || "") || [];
+  return new Date(+p[0], +p[1] - 1, +p[2], +t[1] || 0, +t[2] || 0).getTime();
+}
+function evState(e) {
+  if (e.status === "CANCELLED") return { key: "CANCELLED", label: "Annulé", color: "gray" };
+  if (e.status === "SUSPENDED") return { key: "SUSPENDED", label: "Suspendu", color: "red" };
+  if (e.status === "DRAFT") return { key: "DRAFT", label: "Brouillon", color: "amber" };
+  if (e.reviewStatus === "REJECTED") return { key: "REJECTED", label: "Refusé", color: "red" };
+  if (e.reviewStatus !== "APPROVED") return { key: "PENDING", label: "En attente", color: "purple" };
+  if (Date.now() > evStart(e) + 8 * 3600e3) return { key: "ENDED", label: "Terminé", color: "gray" };
+  return { key: "LIVE", label: "Publié", color: "green" };
+}
+function evDate(e) { const p = e.dateISO.split("-"); return p[2] + "/" + p[1] + "/" + p[0] + " · " + (e.time || ""); }
+function sales() {
+  const s = loadAdminState(), per = {};
+  const nums = {};
+  s.tickets.forEach(t => { if (t.eventId) { const p = per[t.eventId] = per[t.eventId] || { sold: 0, revenue: 0 }; if (t.status !== "REFUNDED") p.sold++; nums[t.number] = t.eventId; } });
+  s.transactions.forEach(x => { const id = nums[x.ticketNumber]; if (id && x.status === "Réussi") per[id].revenue += x.amount; });
+  return per;
+}
+function evBadge(st) { return '<span class="badge badge-' + st.color + '">' + st.label + "</span>"; }
 
 function renderStats() {
-  const s = loadAdminState(); const t = computeTotals(s);
-  setText("events-total", s.currentEvent ? 1 : 0);
-  setText("events-active", s.currentEvent && s.currentEvent.status === "Publié" ? 1 : 0);
-  setText("events-participants", formatNumber(t.ticketsSold));
-  setText("events-revenue", formatFCFA(t.revenue));
+  const list = loadEvents(), per = sales();
+  setText("events-total", list.length);
+  setText("events-active", list.filter(e => evState(e).key === "LIVE").length);
+  setText("events-participants", formatNumber(Object.values(per).reduce((n, p) => n + p.sold, 0)));
+  setText("events-revenue", formatFCFA(Object.values(per).reduce((n, p) => n + p.revenue, 0)));
+  const pend = list.filter(e => evState(e).key === "PENDING").length, b = document.getElementById("pending-count");
+  b.hidden = !pend; b.textContent = pend;
 }
 
 function renderEventsTable() {
   const q = document.getElementById("event-search").value.toLowerCase();
   const cat = document.getElementById("category-filter").value;
   const st = document.getElementById("event-status-filter").value;
-  const all = eventList();
-  const list = all.filter(e => (!q || e.title.toLowerCase().includes(q)) && (cat === "all" || e.category === cat) && (st === "all" || e.status === st));
+  const all = loadEvents().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  const list = all.filter(e => {
+    const s = evState(e);
+    return (!q || (e.title + " " + (e.organizer && e.organizer.name)).toLowerCase().includes(q)) && (cat === "all" || e.cat === cat) &&
+      (st === "all" || s.key === st) && (tab !== "avalider" || s.key === "PENDING");
+  });
   const body = document.getElementById("events-table-body");
-  body.innerHTML = list.length ? list.map(e => '<tr><td></td><td><div class="cell-user"><div class="ev-thumb-lg" style="background-image:linear-gradient(135deg,#1D4ED8,#60A5FA)"></div><div><div class="ev-name-cell">' + escapeHTML(e.title) + '</div></div></div></td><td><span class="badge badge-blue">' + escapeHTML(e.category || "—") + "</span></td><td>" + escapeHTML(e.organizer || "—") + "</td><td>" + escapeHTML(e.date || "—") + "</td><td>" + escapeHTML(e.location || "—") + "</td><td>" + evStatusBadge(e.status) + '</td><td class="row-actions"><button class="icon-action" id="edit-event" title="Modifier">' + icon("pencil") + "</button></td></tr>").join("")
-    : '<tr><td colspan="8" class="empty-cell">' + (all.length ? emptyStateHTML("search", "Aucun résultat", "Aucun événement ne correspond à ce filtre.") : emptyStateHTML("calendar", "Pas d'événement", "Aucun événement défini. Utilisez « Définir l'événement actif ».")) + "</td></tr>";
+  body.innerHTML = list.length ? list.map(e => {
+    const s = evState(e), org = e.organizer && e.organizer.name || e.organizerEmail || "—";
+    const acts = [];
+    if (s.key === "PENDING") {
+      acts.push('<button class="btn btn-primary btn-sm" data-act="approve" data-id="' + escapeHTML(e.id) + '">Valider</button>');
+      acts.push('<button class="btn btn-sm" data-act="reject" data-id="' + escapeHTML(e.id) + '">Refuser</button>');
+    }
+    if (s.key === "LIVE") acts.push('<button class="btn btn-sm" data-act="suspend" data-id="' + escapeHTML(e.id) + '">Suspendre</button>');
+    if (s.key === "SUSPENDED") acts.push('<button class="btn btn-sm" data-act="resume" data-id="' + escapeHTML(e.id) + '">Réactiver</button>');
+    if (s.key === "LIVE" || s.key === "ENDED") acts.push('<a class="btn btn-sm" target="_blank" rel="noopener" href="../client/evenement.html?id=' + encodeURIComponent(e.id) + '">Voir</a>');
+    return '<tr><td></td><td><div class="cell-user"><div class="ev-thumb-lg" style="background-image:url(\'' + escapeHTML(e.image || "").replace(/'/g, "%27") + '\');background-size:cover;background-position:center"></div><div><div class="ev-name-cell">' + escapeHTML(e.title) + "</div>" +
+      (e.reviewStatus === "REJECTED" && e.rejectReason ? '<div class="se-sub">Motif : ' + escapeHTML(e.rejectReason) + "</div>" : "") + '</div></div></td><td><span class="badge badge-blue">' + escapeHTML(e.cat || "—") + "</span></td><td>" + escapeHTML(org) + "</td><td>" + escapeHTML(evDate(e)) + "</td><td>" + escapeHTML([e.place, e.city].filter(Boolean).join(", ") || "—") + "</td><td>" + evBadge(s) + '</td><td class="row-actions" style="display:flex;gap:6px;flex-wrap:wrap">' + acts.join("") + "</td></tr>";
+  }).join("") : '<tr><td colspan="8" class="empty-cell">' + (all.length ? emptyStateHTML("search", "Aucun résultat", "Aucun événement ne correspond à ce filtre.") : emptyStateHTML("calendar", "Pas d'événement", "Les événements créés par les organisateurs apparaîtront ici pour validation.")) + "</td></tr>";
   document.getElementById("pagination-info").textContent = list.length + " événement" + (list.length > 1 ? "s" : "");
   document.getElementById("pagination-pages").innerHTML = "";
-  const eb = document.getElementById("edit-event"); if (eb) eb.addEventListener("click", openForm);
 }
 
 function renderCategories() {
-  const sel = document.getElementById("category-filter");
-  if (sel.options.length <= 1) EV_CATS.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
-  const el = document.getElementById("categories-list"); const e = eventList()[0];
-  el.innerHTML = e ? '<div class="cat-row"><div class="cat-dot" style="background:#2E6BF0">' + icon("tag") + '</div><div class="cat-name">' + escapeHTML(e.category || "—") + '</div><div class="cat-count">1</div></div>' : emptyStateHTML("tag", "Aucune catégorie utilisée", "");
+  const sel = document.getElementById("category-filter"), list = loadEvents(), cats = {};
+  list.forEach(e => { cats[e.cat || "Autres"] = (cats[e.cat || "Autres"] || 0) + 1; });
+  const keep = sel.value; sel.innerHTML = '<option value="all">Toutes catégories</option>' + Object.keys(cats).sort().map(c => "<option>" + escapeHTML(c) + "</option>").join(""); sel.value = cats[keep] ? keep : "all";
+  const el = document.getElementById("categories-list");
+  el.innerHTML = Object.keys(cats).length ? Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(c => '<div class="cat-row"><div class="cat-dot" style="background:#2E6BF0">' + icon("tag") + '</div><div class="cat-name">' + escapeHTML(c) + '</div><div class="cat-count">' + cats[c] + "</div></div>").join("") : emptyStateHTML("tag", "Aucune catégorie", "Elles apparaissent avec les événements.");
 }
 
 function renderSide() {
-  const el = document.getElementById("recent-events-side"); const e = eventList()[0];
-  el.innerHTML = e ? '<div class="side-event-row"><div class="thumb" style="background-image:linear-gradient(135deg,#1D4ED8,#60A5FA)"></div><div><div class="se-name">' + escapeHTML(e.title) + '</div><div class="se-sub">' + escapeHTML(e.date || "—") + " · " + escapeHTML(e.status) + "</div></div></div>" : emptyStateHTML("calendar", "Pas d'événement", "");
+  const el = document.getElementById("recent-events-side"), list = loadEvents().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, 4);
+  el.innerHTML = list.length ? list.map(e => '<div class="side-event-row"><div class="thumb" style="background-image:url(\'' + escapeHTML(e.image || "").replace(/'/g, "%27") + '\');background-size:cover"></div><div><div class="se-name">' + escapeHTML(e.title) + '</div><div class="se-sub">' + escapeHTML(evDate(e)) + " · " + evState(e).label + "</div></div></div>").join("") : emptyStateHTML("calendar", "Aucun événement", "");
 }
 
-function openForm() {
-  const e = loadAdminState().currentEvent || {};
-  document.getElementById("e-title").value = e.title || "";
-  document.getElementById("e-category").value = e.category || EV_CATS[0];
-  document.getElementById("e-location").value = e.location || "";
-  document.getElementById("e-date").value = e.date || "";
-  document.getElementById("e-organizer").value = e.organizer || "";
-  evModal.open();
+function logAdmin(action, details) {
+  const me = window.SpaceAuth && SpaceAuth.session();
+  updateAdminState(s => { const p = nowParts(); s.activityLog.unshift({ user: me ? me.name : "Admin", action, details, device: "Espace admin", status: "Succès", date: p.date, time: p.time, iso: p.iso }); });
 }
-function refresh() { renderStats(); renderEventsTable(); renderCategories(); renderSide(); }
+function mutate(id, fn, msg, logText) {
+  const list = loadEvents(), e = list.find(x => x.id === id); if (!e) return;
+  fn(e); e.reviewedAt = new Date().toISOString(); const me = window.SpaceAuth && SpaceAuth.session(); e.reviewedBy = me ? me.email : "";
+  if (!saveEvents(list)) return showToast("Enregistrement impossible.", "error");
+  logAdmin(logText, e.title); showToast(msg, "success"); refresh();
+}
+function refresh() { renderStats(); renderCategories(); renderEventsTable(); renderSide(); }
 
 document.addEventListener("DOMContentLoaded", () => {
   refresh();
-  document.getElementById("e-category").innerHTML = EV_CATS.map(c => "<option>" + c + "</option>").join("");
-  evModal = bindModal(document.getElementById("open-set-event"), "set-event-modal", "close-set-event");
-  document.getElementById("open-set-event").addEventListener("click", openForm);
+  rejectModal = bindModal(null, "reject-modal", "close-reject");
   ["event-search", "category-filter", "event-status-filter"].forEach(id => { const el = document.getElementById(id); el.addEventListener("input", renderEventsTable); el.addEventListener("change", renderEventsTable); });
-  document.getElementById("set-event-form").addEventListener("submit", ev => {
-    ev.preventDefault();
-    const title = document.getElementById("e-title").value.trim(); if (!title) return;
-    setCurrentEvent({ title, category: document.getElementById("e-category").value, location: document.getElementById("e-location").value.trim(), date: document.getElementById("e-date").value.trim(), organizer: document.getElementById("e-organizer").value.trim() });
-    evModal.close(); showToast("Événement enregistré", "success"); refresh();
+  document.querySelectorAll("#content-tabs button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#content-tabs button").forEach(x => x.classList.toggle("active", x === b)); tab = b.dataset.tab; renderEventsTable();
+  }));
+  document.getElementById("events-table-body").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-act]"); if (!b) return; const id = b.dataset.id, act = b.dataset.act;
+    if (act === "approve") mutate(id, e => { e.reviewStatus = "APPROVED"; e.status = "PUBLISHED"; e.rejectReason = ""; }, "Événement validé : il est en vente.", "Événement validé");
+    if (act === "suspend") { if (confirm("Suspendre cet événement ? Il disparaît du site (les billets déjà vendus restent valables).")) mutate(id, e => { e.status = "SUSPENDED"; }, "Événement suspendu.", "Événement suspendu"); }
+    if (act === "resume") mutate(id, e => { e.status = "PUBLISHED"; }, "Événement réactivé.", "Événement réactivé");
+    if (act === "reject") { rejectId = id; document.getElementById("reject-title").textContent = (loadEvents().find(e => e.id === id) || {}).title || ""; document.getElementById("reject-reason").value = ""; rejectModal.open(); }
   });
+  document.getElementById("reject-form").addEventListener("submit", ev => {
+    ev.preventDefault(); const reason = document.getElementById("reject-reason").value.trim();
+    if (reason.length < 5) return showToast("Indiquez un motif (5 caractères minimum).", "error");
+    mutate(rejectId, e => { e.reviewStatus = "REJECTED"; e.rejectReason = reason; }, "Événement refusé.", "Événement refusé"); rejectModal.close();
+  });
+  window.addEventListener("storage", refresh);
 });

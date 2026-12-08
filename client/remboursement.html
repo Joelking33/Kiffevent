@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Politique de remboursement — KiffEvent</title>
+  <meta name="description" content="Conditions de remboursement et d'annulation des billets KiffEvent." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base-client.css" />
+  <link rel="stylesheet" href="css/client-legal.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="KiffEvent — billetterie événementielle en Côte d'Ivoire.">
+</head>
+<body>
+  <a class="u-skip" href="#main">Aller au contenu</a>
+  <header class="navbar">
+    <a class="logo" href="../index.html" aria-label="KiffEvent — accueil">
+      <span class="logo-mark">✦</span>
+      <span>Kiff<span>Event</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="../index.html">Accueil</a>
+      <a href="evenements.html">Événements</a>
+      <a href="../index.html#categories">Catégories</a>
+      <a href="../index.html#comment">Comment ça marche</a>
+      <a href="../index.html#apropos">À propos</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-light u-linkbtn" data-auth="guest" href="connexion.html">Connexion</a>
+      <a class="btn btn-primary u-linkbtn" data-auth="guest" href="inscription.html">S'inscrire</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  </header>
+  <main id="main" class="u-main">
+    <article class="lg-wrap">
+      <h1>Politique de remboursement</h1>
+      <p class="lg-upd">Dernière mise à jour : décembre 2026</p>
+      <p class="lg-note">Document type fourni pour la phase de développement. Il doit être relu et validé par un juriste avant le lancement public de KiffEvent.</p>
+      <section><h2>1. Principe</h2>
+        <p>Les billets achetés ne sont ni échangeables ni remboursables, sauf dans les cas prévus ci-dessous.</p>
+      </section>
+      <section><h2>2. Événement annulé</h2>
+        <p>Si l'organisateur annule l'événement, vous êtes remboursé de la valeur de vos billets. Le remboursement est effectué sur le moyen de paiement utilisé lorsque c'est possible.</p>
+      </section>
+      <section><h2>3. Événement reporté ou modifié</h2>
+        <p>En cas de report, votre billet reste valable pour la nouvelle date. Si la nouvelle date ne vous convient pas, vous pouvez demander un remboursement dans le délai indiqué par l'organisateur.</p>
+      </section>
+      <section><h2>4. Billet remboursé</h2>
+        <p>Un billet remboursé est immédiatement invalidé : son QR code est refusé à l'entrée et son statut affiché dans « Mes billets » devient « Remboursé ».</p>
+      </section>
+      <section><h2>5. Frais de service</h2>
+        <p>Les frais de service et les frais de paiement ne sont remboursés qu'en cas d'annulation de l'événement.</p>
+      </section>
+      <section><h2>6. Faire une demande</h2>
+        <p>Avant le début de l'événement, ouvrez « Mes billets » et utilisez le bouton « Demander un remboursement » du billet concerné, en indiquant le motif. Votre demande est examinée par KiffEvent ; vous voyez son état dans « Mes billets ». Pour toute autre question, utilisez la page « Aide et contact ».</p>
+      </section>
+    </article>
+  </main>
+  <footer class="u-foot">
+    <div class="u-foot-in">
+      <span>© KiffEvent</span>
+      <nav aria-label="Informations légales">
+        <a href="cgu.html">Conditions générales</a>
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="remboursement.html">Remboursement</a>
+        <a href="aide.html">Aide et contact</a>
+      </nav>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
+  <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
+</body>
+</html>

@@ -40,12 +40,21 @@ function renderSecUsers() {
 
 function renderPlatformSettings() {
   const items = [
-    { icon: "chart", title: "Commissions", sub: "Taux appliqué : " + Math.round(COMMISSION_RATE * 100) + " % des paiements réussis" },
+    { icon: "chart", title: "Commissions", sub: "Taux appliqué aux paiements réussis (0 à 30 %)", extra: '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input class="input" id="commission-input" type="number" min="0" max="30" step="0.5" value="' + (Math.round(COMMISSION_RATE * 1000) / 10) + '" style="width:90px" aria-label="Taux de commission en pourcent"> % <button class="btn btn-sm btn-primary" id="commission-save" type="button">Enregistrer</button></div>' },
     { icon: "card", title: "Moyens de paiement", sub: "Wave, Orange Money, MTN MoMo, Moov, carte, espèces" },
     { icon: "database", title: "Stockage des données", sub: "Local au navigateur (backend à brancher)" },
     { icon: "qrcode", title: "Scanner de billets", sub: "Caméra requise : HTTPS ou localhost" },
   ];
-  document.getElementById("platform-settings").innerHTML = items.map(it => '<div class="settings-row"><div class="set-icon">' + icon(it.icon) + '</div><div><div class="set-title">' + escapeHTML(it.title) + '</div><div class="set-sub">' + escapeHTML(it.sub) + "</div></div></div>").join("");
+  document.getElementById("platform-settings").innerHTML = items.map(it => '<div class="settings-row"><div class="set-icon">' + icon(it.icon) + '</div><div><div class="set-title">' + escapeHTML(it.title) + '</div><div class="set-sub">' + escapeHTML(it.sub) + "</div>" + (it.extra || "") + "</div></div>").join("");
+  const sv = document.getElementById("commission-save");
+  if (sv) sv.addEventListener("click", () => {
+    const pct = Number(document.getElementById("commission-input").value);
+    if (!(pct >= 0 && pct <= 30)) return showToast("Le taux doit être compris entre 0 et 30 %.", "error");
+    try { localStorage.setItem("kiffevent:settings", JSON.stringify({ commissionRate: pct / 100 })); } catch (_) { return showToast("Enregistrement impossible.", "error"); }
+    COMMISSION_RATE = pct / 100;
+    updateAdminState(s => { const p = nowParts(); s.activityLog.unshift({ user: (window.SpaceAuth && SpaceAuth.session() || {}).name || "Admin", action: "Configuration", details: "Commission fixée à " + pct + " %", device: "Espace admin", status: "Succès", date: p.date, time: p.time, iso: p.iso }); });
+    showToast("Commission mise à jour : " + pct + " %.", "success"); refresh();
+  });
 }
 
 function renderSecurityAlerts() {

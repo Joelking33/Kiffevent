@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Politique de confidentialité — KiffEvent</title>
+  <meta name="description" content="Comment KiffEvent collecte et protège vos données personnelles." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base-client.css" />
+  <link rel="stylesheet" href="css/client-legal.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="KiffEvent — billetterie événementielle en Côte d'Ivoire.">
+</head>
+<body>
+  <a class="u-skip" href="#main">Aller au contenu</a>
+  <header class="navbar">
+    <a class="logo" href="../index.html" aria-label="KiffEvent — accueil">
+      <span class="logo-mark">✦</span>
+      <span>Kiff<span>Event</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="../index.html">Accueil</a>
+      <a href="evenements.html">Événements</a>
+      <a href="../index.html#categories">Catégories</a>
+      <a href="../index.html#comment">Comment ça marche</a>
+      <a href="../index.html#apropos">À propos</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-light u-linkbtn" data-auth="guest" href="connexion.html">Connexion</a>
+      <a class="btn btn-primary u-linkbtn" data-auth="guest" href="inscription.html">S'inscrire</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  </header>
+  <main id="main" class="u-main">
+    <article class="lg-wrap">
+      <h1>Politique de confidentialité</h1>
+      <p class="lg-upd">Dernière mise à jour : décembre 2026</p>
+      <p class="lg-note">Document type fourni pour la phase de développement. Il doit être relu et validé par un juriste avant le lancement public de KiffEvent.</p>
+      <section><h2>1. Données collectées</h2>
+        <p>Nous collectons les informations que vous nous donnez : nom, adresse e-mail, numéro de téléphone, mot de passe (conservé sous forme chiffrée), ainsi que l'historique de vos commandes et de vos billets.</p>
+      </section>
+      <section><h2>2. Finalités</h2>
+        <p>Vos données servent à créer et sécuriser votre compte, traiter vos commandes, émettre vos billets, contrôler l'accès aux événements (scan du QR code) et répondre à vos demandes d'assistance.</p>
+      </section>
+      <section><h2>3. Partage</h2>
+        <p>Vos données sont partagées uniquement avec l'organisateur de l'événement concerné (pour la gestion des entrées) et avec les prestataires de paiement nécessaires à la transaction. Elles ne sont pas vendues.</p>
+      </section>
+      <section><h2>4. Conservation</h2>
+        <p>Nous conservons vos données pendant la durée de vie de votre compte, puis pendant la durée légale requise pour les obligations comptables.</p>
+      </section>
+      <section><h2>5. Vos droits</h2>
+        <p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données personnelles, conformément à la loi ivoirienne n° 2013-450 relative à la protection des données à caractère personnel. Vous pouvez modifier vos informations depuis la page « Mon profil » ou nous écrire via la page d'aide.</p>
+      </section>
+      <section><h2>6. Sécurité</h2>
+        <p>Nous mettons en œuvre des mesures techniques pour protéger vos données (connexion sécurisée, mots de passe chiffrés, accès restreints).</p>
+      </section>
+      <section><h2>7. Cookies et stockage local</h2>
+        <p>Le site utilise le stockage de votre navigateur pour mémoriser votre session, vos favoris et votre panier. Aucun traceur publicitaire n'est utilisé.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="u-foot">
+    <div class="u-foot-in">
+      <span>© KiffEvent</span>
+      <nav aria-label="Informations légales">
+        <a href="cgu.html">Conditions générales</a>
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="remboursement.html">Remboursement</a>
+        <a href="aide.html">Aide et contact</a>
+      </nav>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
+  <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
+</body>
+</html>

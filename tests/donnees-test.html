@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Données de test — KiffEvent</title><meta name="robots" content="noindex">
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#0f172a}h1{font-size:22px}button{font:inherit;font-weight:700;padding:11px 16px;border:0;border-radius:10px;cursor:pointer;margin:4px 8px 4px 0}.go{background:#2e6bf0;color:#fff}.del{background:#fee4e2;color:#b42318}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #dbe3f3;padding:8px;text-align:left;font-size:14px}code{background:#eef3ff;padding:2px 6px;border-radius:6px}#msg{margin:12px 0;font-weight:600}.warn{background:#fff6e5;border:1px solid #fcd9a0;border-radius:10px;padding:10px 12px;font-size:13.5px}</style></head>
+<body>
+<h1>Données de test KiffEvent</h1>
+<p class="warn">Page réservée aux essais en local. Elle crée des comptes de démonstration avec des mots de passe connus : ne jamais la publier en production.</p>
+<button class="go" id="seed">Créer les comptes et l'événement de test</button><button class="del" id="wipe">Tout effacer (repartir de zéro)</button>
+<div id="msg" role="status"></div>
+<table><thead><tr><th>Espace</th><th>E-mail</th><th>Mot de passe</th><th>Lien</th></tr></thead><tbody>
+<tr><td>Admin</td><td>admin@test.ci</td><td><code>Admin1234</code></td><td><a href="../admin/connexion.html">admin</a></td></tr>
+<tr><td>Organisateur</td><td>org@test.ci</td><td><code>Orga1234</code></td><td><a href="../organisateur/connexion.html">organisateur</a></td></tr>
+<tr><td>Staff</td><td>staff@test.ci</td><td><code>Staff1234</code></td><td><a href="../staff/connexion.html">staff</a></td></tr>
+<tr><td>Client</td><td>client@test.ci</td><td><code>Client1234</code></td><td><a href="../client/connexion.html">client</a></td></tr>
+</tbody></table>
+<p>Événement créé et déjà validé : « Soirée de test » (dans 10 jours), billets Standard 5 000 FCFA et VIP 15 000 FCFA, code promo <code>TEST10</code> (−10 %). Le Staff est affecté à cet événement.</p>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  async function hash(pw, salt) {
+    var t = salt + ":" + pw;
+    if (window.crypto && crypto.subtle && window.isSecureContext) { var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return "s256:" + Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
+    var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return "dj:" + (h >>> 0).toString(16);
+  }
+  var p2 = function (n) { return String(n).padStart(2, "0"); };
+  $("#seed").onclick = async function () {
+    var acc = JSON.parse(localStorage.getItem("kiffevent:accounts") || "[]"), made = 0;
+    async function add(id, name, email, phone, pw, extra) {
+      if (acc.some(function (a) { return a.email === email; })) return;
+      var salt = Math.random().toString(36).slice(2, 10);
+      acc.push(Object.assign({ id: id, name: name, email: email, phone: phone, salt: salt, passHash: await hash(pw, salt), createdAt: new Date().toISOString() }, extra)); made++;
+    }
+    await add("Atest", "Admin Test", "admin@test.ci", "0100000001", "Admin1234", { role: "ADMIN" });
+    await add("Otest", "Organisateur Test", "org@test.ci", "0100000002", "Orga1234", { role: "ORGANIZER", company: "Organisation Test", isVerified: false });
+    await add("Stest", "Staff Test", "staff@test.ci", "0100000003", "Staff1234", { role: "STAFF", organizerId: "Otest", assignedEventIds: ["soiree-de-test"], status: "ACTIVE", staffRole: "Contrôle des billets" });
+    await add("Ctest", "Client Test", "client@test.ci", "0100000004", "Client1234", {});
+    localStorage.setItem("kiffevent:accounts", JSON.stringify(acc));
+    var sh = JSON.parse(localStorage.getItem("kiffevent_admin_state_v2") || "{}"); sh.users = sh.users || [];
+    var d = new Date(), reg = p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear();
+    [["Admin Test", "admin@test.ci", "Admin"], ["Organisateur Test", "org@test.ci", "Organisateur"], ["Staff Test", "staff@test.ci", "Staff"], ["Client Test", "client@test.ci", "Client"]].forEach(function (u) {
+      if (!sh.users.some(function (x) { return x.email === u[1]; })) sh.users.push({ id: "U" + u[1], name: u[0], email: u[1], phone: "", type: u[2], status: "Actif", organization: u[2] === "Organisateur" ? "Organisation Test" : "", registered: reg, iso: d.toISOString() });
+    });
+    localStorage.setItem("kiffevent_admin_state_v2", JSON.stringify(sh));
+    var ev = JSON.parse(localStorage.getItem("kiffevent:createdEvents") || "[]");
+    if (!ev.some(function (e) { return e.id === "soiree-de-test"; })) {
+      var dt = new Date(Date.now() + 10 * 864e5);
+      ev.push({ id: "soiree-de-test", organizerId: "Otest", organizerEmail: "org@test.ci", title: "Soirée de test", type: "Concert", cat: "Concerts", description: ["Événement créé pour tester le parcours complet."],
+        dateISO: dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()), time: "20h00", place: "Salle de test", city: "Abidjan", contactEmail: "org@test.ci", contactPhone: "0100000002",
+        image: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#1948d6"/></svg>'),
+        tickets: [{ id: "standard", name: "Standard", price: 5000, desc: "", color: "#179be8", remaining: 100 }, { id: "vip", name: "VIP", price: 15000, desc: "", color: "#f59e0b", remaining: 20 }],
+        organizer: { name: "Organisation Test", initials: "OT", verified: false, eventsCount: 1, about: "" }, status: "PUBLISHED", reviewStatus: "APPROVED", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      localStorage.setItem("kiffevent:createdEvents", JSON.stringify(ev));
+    }
+    var pr = JSON.parse(localStorage.getItem("kiffevent:promoCodes") || "[]");
+    if (!pr.some(function (x) { return x.code === "TEST10"; })) { pr.push({ code: "TEST10", pct: 10, eventId: "soiree-de-test", maxUses: null, uses: 0, expiresAt: null, organizerId: "Otest", createdAt: new Date().toISOString() }); localStorage.setItem("kiffevent:promoCodes", JSON.stringify(pr)); }
+    $("#msg").textContent = made ? "Comptes de test créés (" + made + "). Tu peux te connecter avec le tableau ci-dessous." : "Les comptes de test existent déjà.";
+  };
+  $("#wipe").onclick = function () {
+    if (!confirm("Effacer toutes les données KiffEvent de ce navigateur (comptes, événements, billets) ?")) return;
+    Object.keys(localStorage).filter(function (k) { return k.indexOf("kiffevent") === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+    try { sessionStorage.clear(); } catch (_) {}
+    $("#msg").textContent = "Tout est effacé.";
+  };
+})();
+</script></body></html>

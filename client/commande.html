@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base-client.css" />
   <link rel="stylesheet" href="css/client-commande.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
   <!-- Icônes -->
@@ -74,14 +77,14 @@
 
       <div class="co-profile">
         <button class="co-profile-btn" id="coProfileBtn" type="button" aria-haspopup="menu" aria-expanded="false">
-          <span class="co-avatar" aria-hidden="true">JK</span>
-          <span class="co-profile-name">Joel King</span>
+          <span class="co-avatar" aria-hidden="true" id="coAv">?</span>
+          <span class="co-profile-name" id="coName">Mon compte</span>
           <svg class="c-i co-chev"><use href="#c-chev-d"/></svg>
         </button>
         <div class="co-menu" id="coMenu" role="menu" hidden>
-          <a role="menuitem" href="../index.html"><svg class="c-i"><use href="#c-user"/></svg>Mon profil</a>
-          <a role="menuitem" href="#" data-soon="La liste de vos billets sera bientôt disponible."><svg class="c-i"><use href="#c-ticket"/></svg>Mes billets</a>
-          <a role="menuitem" href="../index.html"><svg class="c-i"><use href="#c-logout"/></svg>Se déconnecter</a>
+          <a role="menuitem" href="profil.html"><svg class="c-i"><use href="#c-user"/></svg>Mon profil</a>
+          <a role="menuitem" href="mes-billets.html"><svg class="c-i"><use href="#c-ticket"/></svg>Mes billets</a>
+          <a role="menuitem" href="#" id="coLogout"><svg class="c-i"><use href="#c-logout"/></svg>Se déconnecter</a>
         </div>
       </div>
     </div>
@@ -94,8 +97,11 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="js/vendor/qrcode-generator.js"></script>
   <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
   <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
   <script src="js/client-commande.js"></script>
 </body>
 </html>

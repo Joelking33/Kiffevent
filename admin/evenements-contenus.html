@@ -7,6 +7,10 @@
   <title>Événements & contenus · KiffEvent Admin</title>
   <link rel="icon" href="../assets/logos/kiffevent-mark-white.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/admin-events.css">
+  <script src="js/space-auth.js" data-role="ADMIN" data-session="kiffevent:session:admin"></script>
+  <script src="js/space-guard.js"></script>
+  <meta name="theme-color" content="#1948d6">
+  <meta name="robots" content="noindex,nofollow">
 </head>
 
 <body>
@@ -165,14 +169,8 @@
         </div>
 
         <div class="tabs-row" id="content-tabs">
-          <button class="active" data-tab="tous">Tous</button>
-          <button data-tab="evenements">Événements</button>
-          <button data-tab="categories">Catégories</button>
-          <button data-tab="moderation">Modération</button>
-          <button data-tab="avis">Avis</button>
-          <button data-tab="signalements">Signalements</button>
-          <button data-tab="sondages">Sondages</button>
-          <button data-tab="donations">Donations</button>
+          <button class="active" data-tab="tous">Tous les événements</button>
+          <button data-tab="avalider">À valider <span id="pending-count" class="badge badge-amber" hidden>0</span></button>
         </div>
 
         <div class="grid-2col">
@@ -189,13 +187,15 @@
                 </select>
                 <select class="select-mini" id="event-status-filter">
                   <option value="all">Tous les statuts</option>
-                  <option>Publié</option>
-                  <option>Brouillon</option>
-                  <option>Programmé</option>
-                  <option>Terminé</option>
-                  <option>Archivé</option>
+                  <option value="PENDING">En attente</option>
+                  <option value="LIVE">Publié</option>
+                  <option value="REJECTED">Refusé</option>
+                  <option value="DRAFT">Brouillon</option>
+                  <option value="ENDED">Terminé</option>
+                  <option value="CANCELLED">Annulé</option>
+                  <option value="SUSPENDED">Suspendu</option>
                 </select>
-                <button class="btn btn-primary" id="open-set-event" style="margin-left:auto;">Définir l'événement actif</button>
+                
               </div>
               <div class="table-scroll">
                 <div class="table-wrap">
@@ -264,18 +264,13 @@
         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 6h18M3 12h18M3 18h18" />
       </svg><span>Plus</span></a></nav>
-  <div class="modal-overlay" id="set-event-modal">
+  <div class="modal-overlay" id="reject-modal">
     <div class="modal">
-      <div class="modal-head"><h3>Événement actif</h3><button type="button" id="close-set-event" aria-label="Fermer">&times;</button></div>
-      <form id="set-event-form">
-        <div class="field"><label for="e-title">Titre</label><input class="input" id="e-title" required placeholder="Nom de l'événement"></div>
-        <div class="form-row-2">
-          <div class="field"><label for="e-category">Catégorie</label><select class="input" id="e-category"></select></div>
-          <div class="field"><label for="e-date">Date</label><input class="input" id="e-date" placeholder="Ex : 25 mai 2026, 18h00"></div>
-        </div>
-        <div class="field"><label for="e-location">Lieu</label><input class="input" id="e-location" placeholder="Ville, salle..."></div>
-        <div class="field"><label for="e-organizer">Organisateur</label><input class="input" id="e-organizer" placeholder="Nom de l'organisateur"></div>
-        <div class="modal-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+      <div class="modal-head"><h3>Refuser l'événement</h3><button type="button" id="close-reject" aria-label="Fermer">&times;</button></div>
+      <form id="reject-form">
+        <p id="reject-title" style="margin:0 0 12px;font-weight:600"></p>
+        <div class="field"><label for="reject-reason">Motif (transmis à l'organisateur)</label><textarea class="input" id="reject-reason" rows="3" maxlength="300" placeholder="Ex : description incomplète, visuel non conforme..."></textarea></div>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">Refuser</button></div>
       </form>
     </div>
   </div>

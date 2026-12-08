@@ -3,7 +3,7 @@
    Lit l'événement demandé dans l'adresse (evenement.html?id=...),
    récupère ses informations dans events-data.js et construit la page.
    ========================================================== */
-(function () {
+(async function () {
   "use strict";
 
   /* ---------- Outils ---------- */
@@ -18,7 +18,8 @@
   const fcfa = KIFF.fcfa;
 
   const root = document.getElementById("evRoot");
-  const ev = KIFF.byId(new URLSearchParams(location.search).get("id"));
+  let ev = null;
+  try { ev = await ClientAPI.getEvent(new URLSearchParams(location.search).get("id")); } catch (_) { ev = null; }
 
   if (!ev) {
     document.title = "Événement introuvable — KiffEvent";
@@ -26,7 +27,7 @@
       <section class="ev-notfound">
         <h1>Événement introuvable</h1>
         <p>Cet événement n’existe pas ou n’est plus disponible.</p>
-        <a class="ev-buy" href="../index.html#evenements">Voir tous les événements</a>
+        <a class="ev-buy" href="evenements.html">Voir tous les événements</a>
       </section>`;
     return;
   }
@@ -365,8 +366,6 @@
   }
 
   /* ----- Favoris ----- */
-  const FAV_KEY = "kiffevent:favs";
-  const readFavs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (_) { return []; } };
   const favBtns = $$("[data-fav]");
   function paintFav(on) {
     favBtns.forEach(b => {
@@ -374,11 +373,9 @@
       b.setAttribute("aria-label", on ? "Retirer des favoris" : "Ajouter aux favoris");
     });
   }
-  paintFav(readFavs().includes(ev.id));
-  favBtns.forEach(b => b.addEventListener("click", () => {
-    const favs = readFavs(), on = !favs.includes(ev.id);
-    const next = on ? favs.concat(ev.id) : favs.filter(x => x !== ev.id);
-    try { localStorage.setItem(FAV_KEY, JSON.stringify(next)); } catch (_) {}
+  ClientAPI.getFavorites().then(list => paintFav(list.includes(ev.id)));
+  favBtns.forEach(b => b.addEventListener("click", async () => {
+    const on = await ClientAPI.toggleFavorite(ev.id);
     paintFav(on);
     showToast(on ? "Événement ajouté aux favoris" : "Retiré des favoris");
   }));
@@ -470,7 +467,9 @@
       items
     };
     try { sessionStorage.setItem("kiffevent:checkout", JSON.stringify(cart)); } catch (_) {}
-    location.href = "commande.html?id=" + encodeURIComponent(ev.id);
+    const target = "commande.html?id=" + encodeURIComponent(ev.id);
+    // L'achat demande un compte : après connexion on revient directement à la commande
+    location.href = ClientAPI.currentUser() ? target : "connexion.html?next=" + encodeURIComponent(target);
   }
   buyBtn.addEventListener("click", goToCheckout);
 

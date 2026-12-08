@@ -168,7 +168,7 @@ window.matchMedia("(min-width:761px)").addEventListener("change",e=>{ if(e.match
    ========================================================== */
 // Pages vers lesquelles envoyer chaque profil après « Continuer ».
 // Laisse vide pour ouvrir le formulaire « Créer un compte » existant. Exemple : client:"client.html"
-const ROUTES = { client:"client/connexion.html", organisateur:"organisateur/index.html" };
+const ROUTES = { client:"client/inscription.html", organisateur:"organisateur/index.html" };
 
 const signupBtn = document.getElementById("signupBtn");
 const roleModal = document.getElementById("roleModal");
@@ -242,3 +242,27 @@ document.addEventListener("keydown",e=>{
 renderEvents();
 // Arrivée depuis une autre page via « S'inscrire » : ouvre le choix du profil
 if(location.hash === "#inscription"){ document.getElementById("signupBtn").click(); }
+
+// Utilisateur connecté : « Connexion » devient « Mes billets » et « S'inscrire » disparaît
+(function(){
+  let me = null;
+  try { me = JSON.parse(localStorage.getItem("kiffevent:session") || "null"); } catch(_) {}
+  if(!me || !me.email) return;
+  const login = document.getElementById("loginBtn"), signup = document.getElementById("signupBtn");
+  if(login){ login.textContent = me.name ? me.name.split(" ")[0] : "Mon compte"; login.onclick = null; login.replaceWith(Object.assign(login.cloneNode(true), {})); }
+  const l2 = document.getElementById("loginBtn");
+  if(l2) l2.addEventListener("click", ()=>{ window.location.href = "client/mes-billets.html"; }, true);
+  if(signup) signup.style.display = "none";
+})();
+
+/* Information sur le stockage local (aucun traceur) — mémorisée dans kiffevent:notice */
+(function () {
+  try { if (localStorage.getItem("kiffevent:notice") === "1") return; } catch (_) { return; }
+  var d = document.createElement("div");
+  d.setAttribute("role", "region"); d.setAttribute("aria-label", "Information sur le stockage local");
+  d.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:900;max-width:640px;margin:0 auto;background:#0f1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 12px 32px rgba(8,16,48,.35);font:13.5px/1.45 system-ui,sans-serif";
+  d.innerHTML = '<p style="margin:0;flex:1;min-width:200px">KiffEvent utilise uniquement le stockage de votre navigateur pour votre session et votre panier. Aucun traceur publicitaire. <a href="client/confidentialite.html" style="color:#9cc0ff">En savoir plus</a></p><button type="button" style="border:0;border-radius:10px;background:#2e6bf0;color:#fff;font:inherit;font-weight:700;padding:8px 14px;cursor:pointer">J\'ai compris</button>';
+  d.querySelector("button").addEventListener("click", function () { try { localStorage.setItem("kiffevent:notice", "1"); } catch (_) {} d.remove(); });
+  document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(d); });
+  if (document.readyState !== "loading") document.body.appendChild(d);
+})();

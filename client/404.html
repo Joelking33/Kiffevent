@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page introuvable — KiffEvent</title>
+  <meta name="description" content="Cette page n'existe pas." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base-client.css" />
+  <link rel="stylesheet" href="css/client-statut.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+  <a class="u-skip" href="#main">Aller au contenu</a>
+  <header class="navbar">
+    <a class="logo" href="../index.html" aria-label="KiffEvent — accueil">
+      <span class="logo-mark">✦</span>
+      <span>Kiff<span>Event</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="../index.html">Accueil</a>
+      <a href="evenements.html">Événements</a>
+      <a href="../index.html#categories">Catégories</a>
+      <a href="../index.html#comment">Comment ça marche</a>
+      <a href="../index.html#apropos">À propos</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-light u-linkbtn" data-auth="guest" href="connexion.html">Connexion</a>
+      <a class="btn btn-primary u-linkbtn" data-auth="guest" href="inscription.html">S'inscrire</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  </header>
+  <main id="main" class="u-main">
+    <section class="st-card">
+      <div class="st-ic" aria-hidden="true"><svg class="u-i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M9 9l4 4M13 9l-4 4"/></svg></div>
+      <p class="st-code">Erreur 404</p>
+      <h1>Page introuvable</h1>
+      <p>La page que vous cherchez n'existe pas ou a été déplacée.</p>
+      <div class="st-actions"><a class="u-btn" href="../index.html">Retour à l'accueil</a><a class="u-btn ghost" href="evenements.html">Voir les événements</a></div>
+    </section>
+  </main>
+  <footer class="u-foot">
+    <div class="u-foot-in">
+      <span>© KiffEvent</span>
+      <nav aria-label="Informations légales">
+        <a href="cgu.html">Conditions générales</a>
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="remboursement.html">Remboursement</a>
+        <a href="aide.html">Aide et contact</a>
+      </nav>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
+  <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
+</body>
+</html>

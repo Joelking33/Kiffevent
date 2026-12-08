@@ -1,0 +1,265 @@
+// Schéma Prisma proposé — dérivé du front (voir docs/API.md §9). PostgreSQL.
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  ORGANIZER
+  STAFF
+  ADMIN
+}
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  SUSPENDED
+  CANCELLED
+}
+enum ReviewStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum TicketStatus {
+  VALID
+  USED
+  REFUNDED
+}
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+enum PayMethod {
+  WAVE
+  ORANGE_MONEY
+  MTN_MOMO
+  MOOV_MONEY
+  CARD
+}
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  phone        String                    // 10 chiffres, sans +225
+  passwordHash String
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  company      String?                   // ORGANIZER
+  verified     Boolean    @default(false)
+  organizerId  String?                   // STAFF -> organisateur qui l'a créé
+  organizer    User?      @relation("OrgStaff", fields: [organizerId], references: [id])
+  staff        User[]     @relation("OrgStaff")
+  staffRole    String?
+  createdAt    DateTime   @default(now())
+  deletedAt    DateTime?
+  events       Event[]
+  orders       Order[]
+  tickets      Ticket[]
+  favorites    Favorite[]
+  assignments  StaffAssignment[]
+  refunds      RefundRequest[]
+}
+
+model StaffAssignment {
+  staffId String
+  eventId String
+  staff   User  @relation(fields: [staffId], references: [id])
+  event   Event @relation(fields: [eventId], references: [id])
+  @@id([staffId, eventId])
+}
+
+model Event {
+  id            String       @id            // slug lisible : nuit-afro-jazz-6wc8
+  organizerId   String
+  organizer     User         @relation(fields: [organizerId], references: [id])
+  title         String
+  type          String
+  category      String
+  description   String
+  startsAt      DateTime
+  place         String
+  city          String?
+  imageUrl      String?
+  contactEmail  String
+  contactPhone  String
+  status        EventStatus  @default(DRAFT)
+  reviewStatus  ReviewStatus @default(NONE)
+  rejectReason  String?
+  reviewedAt    DateTime?
+  reviewedById  String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  ticketTypes   TicketType[]
+  tickets       Ticket[]
+  promoCodes    PromoCode[]
+  favorites     Favorite[]
+  assignments   StaffAssignment[]
+  @@index([status, reviewStatus, startsAt])
+}
+
+model TicketType {
+  id      String @id @default(cuid())
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id])
+  slug    String                          // "standard", "vip" — unique par événement
+  name    String
+  price   Int                             // FCFA, 0 = gratuit
+  places  Int                             // capacité totale (front : "remaining")
+  color   String?
+  tickets Ticket[]
+  @@unique([eventId, slug])
+  @@unique([eventId, name])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      String      @unique        // KE20261208-4821
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  eventId     String
+  subtotal    Int
+  discount    Int
+  serviceFee  Int
+  methodFee   Int
+  total       Int
+  promoCode   String?
+  status      OrderStatus @default(PENDING)
+  buyerName   String
+  buyerEmail  String
+  buyerPhone  String?
+  createdAt   DateTime    @default(now())
+  tickets     Ticket[]
+  payments    Payment[]
+}
+
+model Ticket {
+  id           String       @id @default(cuid())
+  number       String       @unique       // KEV-20261208-0001 (séquence par jour en base)
+  qrSecret     String                      // sert à signer le QR, régénéré au transfert
+  orderId      String
+  order        Order        @relation(fields: [orderId], references: [id])
+  eventId      String
+  event        Event        @relation(fields: [eventId], references: [id])
+  ticketTypeId String
+  ticketType   TicketType   @relation(fields: [ticketTypeId], references: [id])
+  ownerId      String?                     // null si compte supprimé (anonymisé)
+  owner        User?        @relation(fields: [ownerId], references: [id])
+  participantName String
+  price        Int
+  status       TicketStatus @default(VALID)
+  usedAt       DateTime?
+  usedById     String?
+  createdAt    DateTime     @default(now())
+  payment      Payment?
+  refunds      RefundRequest[]
+  @@index([eventId, status])
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  ref       String        @unique
+  orderId   String
+  order     Order         @relation(fields: [orderId], references: [id])
+  ticketId  String?       @unique
+  ticket    Ticket?       @relation(fields: [ticketId], references: [id])
+  method    PayMethod
+  amount    Int
+  status    PaymentStatus @default(PENDING)
+  providerRef String?
+  createdAt DateTime      @default(now())
+}
+
+model RefundRequest {
+  id           String       @id @default(cuid())
+  ticketId     String
+  ticket       Ticket       @relation(fields: [ticketId], references: [id])
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  reason       String
+  status       RefundStatus @default(PENDING)
+  decisionNote String?
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime     @default(now())
+}
+
+model PromoCode {
+  id        String    @id @default(cuid())
+  code      String
+  pct       Int
+  eventId   String
+  event     Event     @relation(fields: [eventId], references: [id])
+  maxUses   Int?
+  uses      Int       @default(0)
+  expiresAt DateTime?
+  @@unique([eventId, code])
+}
+
+model Favorite {
+  userId  String
+  eventId String
+  user    User  @relation(fields: [userId], references: [id])
+  event   Event @relation(fields: [eventId], references: [id])
+  @@id([userId, eventId])
+}
+
+model Payout {
+  id          String   @id @default(cuid())
+  organizerId String
+  amount      Int
+  createdAt   DateTime @default(now())
+  createdById String
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userName  String
+  action    String
+  details   String
+  device    String
+  ok        Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+model Setting {
+  key   String @id
+  value String
+}
+model SupportMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}

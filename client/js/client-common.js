@@ -73,7 +73,7 @@
 
   // Pages vers lesquelles envoyer chaque profil après « Continuer ».
   // Laisse vide pour ouvrir le formulaire « Créer un compte » existant. Exemple : client:"client.html"
-  const ROUTES = { client: "connexion.html", organisateur: "../organisateur/index.html" };
+  const ROUTES = { client: "inscription.html", organisateur: "../organisateur/index.html" };
 
   const signupBtn = $id("signupBtn");
   const roleForm = $id("roleForm");

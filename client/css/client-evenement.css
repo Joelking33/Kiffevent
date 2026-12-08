@@ -294,3 +294,7 @@ body{background:#fff}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+.ev-guest{height:40px;padding:0 16px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-size:13px}
+@media(max-width:560px){.ev-guest{display:none}}
+.ev-nav .user-menu{margin-left:4px}

@@ -6,6 +6,10 @@
   <title>KiffEvent — Espace Organisateur</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/space-auth.js" data-role="ORGANIZER" data-session="kiffevent:session:organizer"></script>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta name="robots" content="noindex,nofollow">
 </head>
 
 <body>
@@ -20,7 +24,7 @@
         <div class="badge">K</div>
         <div class="lockup">
           <div class="name">KiffEvent</div>
-          <div class="role">Organisateur</div>
+          <div class="role" id="orgRole">Organisateur</div>
         </div>
       </div>
 
@@ -67,13 +71,7 @@
               <path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z" />
               <path d="M9.5 20a2.5 2.5 0 0 0 5 0" />
             </svg></span> Notifications</button>
-        <button class="nav-link"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
-              aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path
-                d="M19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8v-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V19a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.6 1H20a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z" />
-            </svg></span> Paramètres</button>
+        <button class="nav-link" id="logoutBtn" type="button"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></span> Déconnexion</button>
       </div>
 
       <div class="sidebar-spacer"></div>
@@ -121,9 +119,9 @@
           </div>
 
           <div class="user-chip">
-            <div class="user-avatar">KM</div>
+            <div class="user-avatar" id="orgAvatar"></div>
             <div class="user-meta">
-              <div class="name">Kouassi Marcel</div>
+              <div class="name" id="orgName"></div>
               <div class="role">Organisateur</div>
             </div>
           </div>
@@ -379,7 +377,6 @@
                     d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3V9Z" />
                   <path d="M10 7v10" stroke-dasharray="2 2" />
                 </svg> Types de billets</h2>
-              <button class="btn">Gérer les billets</button>
             </div>
             <div class="ticket-types" id="ticketTypesGrid">
             </div>
@@ -393,6 +390,24 @@
                 </svg></span>
               Aucun type de billet configuré
             </div>
+          </div>
+
+          <div class="panel" id="promoPanel">
+            <div class="panel-head"><h2>Codes promo</h2></div>
+            <form id="promoForm" class="promo-form" novalidate>
+              <div class="form-error" id="promoError" role="alert" hidden></div>
+              <div class="form-grid-2">
+                <div class="form-field"><label for="pmCode">Code</label><input type="text" id="pmCode" maxlength="20" placeholder="Ex : AFRO10" autocomplete="off"></div>
+                <div class="form-field"><label for="pmPct">Réduction (%)</label><input type="number" id="pmPct" min="1" max="90" placeholder="Ex : 10"></div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-field"><label for="pmEvent">Événement</label><select id="pmEvent"></select></div>
+                <div class="form-field"><label for="pmMax">Utilisations max. (facultatif)</label><input type="number" id="pmMax" min="1" placeholder="Illimité"></div>
+              </div>
+              <div class="form-field"><label for="pmExp">Valable jusqu'au (facultatif)</label><input type="date" id="pmExp"></div>
+              <button type="submit" class="btn btn-primary">Créer le code</button>
+            </form>
+            <div id="promoList"></div>
           </div>
         </section>
 
@@ -482,13 +497,6 @@
                   <path d="M15.5 14.4c2.2.2 3.8 1.6 4.7 4" />
                 </svg></span>
               Aucun membre dans l'équipe pour le moment
-            </div>
-            <div class="pagination" data-pagination="staff">
-              <button class="page-btn">‹</button>
-              <button class="page-btn active">1</button>
-              <button class="page-btn">2</button>
-              <button class="page-btn">3</button>
-              <button class="page-btn">›</button>
             </div>
           </div>
         </section>
@@ -603,13 +611,6 @@
                   </svg></span>
                 Aucune transaction pour le moment
               </div>
-              <div class="pagination">
-                <button class="page-btn">‹</button>
-                <button class="page-btn active">1</button>
-                <button class="page-btn">2</button>
-                <button class="page-btn">3</button>
-                <button class="page-btn">›</button>
-              </div>
             </div>
           </div>
 
@@ -664,81 +665,38 @@
   <!-- ===================== MODALS ===================== -->
   <div class="modal-overlay" id="createEventModal">
     <div class="modal modal-lg">
-      <h3>Créer un événement</h3>
+      <h3 id="eventModalTitle">Créer un événement</h3>
       <div class="sub">Renseignez les informations principales de votre événement.</div>
-      <form id="createEventForm">
-
+      <form id="createEventForm" novalidate>
+        <div class="form-error" id="eventFormError" role="alert" hidden></div>
         <div class="form-field">
           <label>Image de l'événement</label>
           <label class="image-upload" id="eventImageUpload" for="eventImageInput">
             <input type="file" id="eventImageInput" accept="image/*" hidden>
             <div class="image-upload-preview" id="eventImagePreview">
-              <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="15" rx="2" />
-                <circle cx="9" cy="10.5" r="1.7" />
-                <path d="m5 18 5-5 3.5 3.5L18 12l2 2" />
-              </svg>
+              <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10.5" r="1.7"/><path d="m5 18 5-5 3.5 3.5L18 12l2 2"/></svg>
               <span>Cliquez pour ajouter une image</span>
             </div>
           </label>
         </div>
-
         <div class="form-grid-2">
-          <div class="form-field">
-            <label>Nom de l'événement</label>
-            <input type="text" placeholder="Ex : Nuit Afro-Jazz" required>
-          </div>
-          <div class="form-field">
-            <label>Type d'événement</label>
-            <select required>
-              <option value="">Choisir un type...</option>
-              <option>Concert</option>
-              <option>Conférence</option>
-              <option>Gala</option>
-              <option>Séminaire</option>
-              <option>Culte / Événement religieux</option>
-              <option>Mariage</option>
-              <option>Anniversaire</option>
-              <option>Sportif</option>
-              <option>Networking / Corporate</option>
-              <option>Autre</option>
-            </select>
-          </div>
+          <div class="form-field"><label for="evTitle">Nom de l'événement</label><input type="text" id="evTitle" name="title" placeholder="Ex : Nuit Afro-Jazz" maxlength="90"></div>
+          <div class="form-field"><label for="evType">Type d'événement</label>
+            <select id="evType" name="type"><option value="">Choisir un type...</option><option>Concert</option><option>Festival</option><option>Théâtre</option><option>Conférence</option><option>Formation</option><option>Séminaire</option><option>Gala</option><option>Culte / Événement religieux</option><option>Mariage</option><option>Anniversaire</option><option>Sportif</option><option>Networking / Corporate</option><option>Autre</option></select></div>
         </div>
-
-        <div class="form-field">
-          <label>Description</label>
-          <textarea rows="3" placeholder="Décrivez votre événement..."></textarea>
-        </div>
-
+        <div class="form-field"><label for="evDesc">Description</label><textarea id="evDesc" name="description" rows="3" placeholder="Décrivez votre événement..." maxlength="1500"></textarea></div>
         <div class="form-grid-2">
-          <div class="form-field">
-            <label>Date</label>
-            <input type="date" required>
-          </div>
-          <div class="form-field">
-            <label>Lieu</label>
-            <input type="text" placeholder="Ex : Palais de la Culture, Abidjan" required>
-          </div>
+          <div class="form-field"><label for="evDate">Date</label><input type="date" id="evDate" name="date"></div>
+          <div class="form-field"><label for="evTime">Heure de début</label><input type="time" id="evTime" name="time"></div>
         </div>
-
         <div class="form-grid-2">
-          <div class="form-field">
-            <label>Email de contact</label>
-            <input type="email" placeholder="contact@exemple.com" required>
-          </div>
-          <div class="form-field">
-            <label>Numéro de téléphone</label>
-            <input type="tel" placeholder="07 00 00 00 00" required>
-          </div>
+          <div class="form-field"><label for="evPlace">Lieu</label><input type="text" id="evPlace" name="place" placeholder="Ex : Palais de la Culture"></div>
+          <div class="form-field"><label for="evCity">Ville / commune</label><input type="text" id="evCity" name="city" placeholder="Ex : Treichville, Abidjan"></div>
         </div>
-
-        <div class="form-field">
-          <label>Nombre de places total</label>
-          <input type="number" min="1" placeholder="Ex : 500" required>
+        <div class="form-grid-2">
+          <div class="form-field"><label for="evEmail">Email de contact</label><input type="email" id="evEmail" name="email" placeholder="contact@exemple.com"></div>
+          <div class="form-field"><label for="evPhone">Numéro de téléphone</label><input type="tel" id="evPhone" name="phone" placeholder="07 00 00 00 00"></div>
         </div>
-
         <div class="form-field">
           <label>Catégories &amp; prix des billets</label>
           <div class="category-suggestions" id="categorySuggestions">
@@ -750,80 +708,34 @@
           </div>
           <div class="category-list" id="categoryList"></div>
           <button type="button" class="btn btn-outline btn-sm" id="addCustomCategoryBtn">+ Catégorie personnalisée</button>
+          <div class="form-hint" id="placesTotal">Total : 0 place</div>
         </div>
-
         <div class="modal-actions">
           <button type="button" class="btn" data-close-modal>Annuler</button>
-          <button type="submit" class="btn btn-primary">Créer l'événement</button>
+          <button type="submit" class="btn" data-mode="DRAFT">Enregistrer en brouillon</button>
+          <button type="submit" class="btn btn-primary" data-mode="PUBLISH">Soumettre pour publication</button>
         </div>
       </form>
     </div>
   </div>
-
   <div class="modal-overlay" id="addStaffModal">
     <div class="modal">
       <h3>Ajouter un membre</h3>
-      <div class="sub">Invitez un nouveau membre à rejoindre votre équipe.</div>
-      <form id="addStaffForm">
-
-        <div class="form-field">
-          <label>Photo</label>
-          <label class="image-upload image-upload-round" id="staffImageUpload" for="staffImageInput">
-            <input type="file" id="staffImageInput" accept="image/*" hidden>
-            <div class="image-upload-preview" id="staffImagePreview">
-              <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="8.5" r="3.4" />
-                <path d="M5 20c1.4-3.6 4-5.4 7-5.4s5.6 1.8 7 5.4" />
-              </svg>
-              <span>Ajouter</span>
-            </div>
-          </label>
-        </div>
-
+      <div class="sub">Le membre se connecte à l'espace Staff avec l'e-mail et le mot de passe que vous définissez ici.</div>
+      <form id="addStaffForm" novalidate>
+        <div class="form-error" id="staffFormError" role="alert" hidden></div>
         <div class="form-grid-2">
-          <div class="form-field">
-            <label>Nom</label>
-            <input type="text" placeholder="Ex : N'Guessan" required>
-          </div>
-          <div class="form-field">
-            <label>Prénom</label>
-            <input type="text" placeholder="Ex : Aya" required>
-          </div>
+          <div class="form-field"><label for="stName">Nom et prénom</label><input type="text" id="stName" name="name" placeholder="Ex : N'Guessan Aya"></div>
+          <div class="form-field"><label for="stPhone">Numéro de téléphone</label><input type="tel" id="stPhone" name="phone" placeholder="07 00 00 00 00"></div>
         </div>
-
         <div class="form-grid-2">
-          <div class="form-field">
-            <label>Numéro de téléphone</label>
-            <input type="tel" placeholder="07 00 00 00 00" required>
-          </div>
-          <div class="form-field">
-            <label>Sexe</label>
-            <select required>
-              <option value="">Choisir...</option>
-              <option>Homme</option>
-              <option>Femme</option>
-            </select>
-          </div>
+          <div class="form-field"><label for="stEmail">Email (identifiant de connexion)</label><input type="email" id="stEmail" name="email" placeholder="exemple@mail.com"></div>
+          <div class="form-field"><label for="stPass">Mot de passe provisoire</label><input type="text" id="stPass" name="password" autocomplete="off" placeholder="8 caractères, lettre + chiffre"></div>
         </div>
-
-        <div class="form-field">
-          <label>Email</label>
-          <input type="email" placeholder="exemple@mail.com" required>
-        </div>
-
-        <div class="form-field">
-          <label>Rôle</label>
-          <select required>
-            <option value="">Choisir un rôle...</option>
-            <option>Responsable accueil</option>
-            <option>Contrôle des billets</option>
-            <option>Communication</option>
-            <option>Logistique</option>
-            <option>Technique</option>
-          </select>
-        </div>
-
+        <div class="form-field"><label for="stRole">Rôle</label>
+          <select id="stRole" name="staffRole"><option>Contrôle des billets</option><option>Responsable accueil</option><option>Communication</option><option>Logistique</option><option>Technique</option></select></div>
+        <div class="form-field"><label>Événements autorisés (scan)</label>
+          <div id="stEvents" class="check-list"></div></div>
         <div class="modal-actions">
           <button type="button" class="btn" data-close-modal>Annuler</button>
           <button type="submit" class="btn btn-primary">Ajouter</button>
@@ -831,7 +743,6 @@
       </form>
     </div>
   </div>
-
   <div class="toast" id="toast"></div>
 
   <script src="js/script.js"></script>

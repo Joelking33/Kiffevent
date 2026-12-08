@@ -2,7 +2,7 @@
  * KIFFEVENT STAFF — staff-scanner.js
  * Une vue à la fois : caméra (QR) -> résultat -> « Revenir sur le QR code ».
  */
-const STAFF_NAME = "Staff";
+const STAFF_NAME = (window.SpaceAuth && SpaceAuth.session() && SpaceAuth.session().name) || "Staff";
 let scanner = null, cameraOn = false, torchOn = false, showingResult = false;
 
 function ini(n) { return String(n || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(); }
@@ -19,9 +19,10 @@ function showResult(r) {
   let cls, ic, title, sub;
   if (r.result === "VALID") { cls = "valid"; ic = "checkCircle"; title = "Billet valide"; sub = "Le participant peut entrer."; }
   else if (r.result === "ALREADY_USED") { cls = "used"; ic = "alert"; title = "Billet déjà utilisé"; sub = "Déjà validé à " + (t.usedAt || "—") + (t.usedBy ? " par " + t.usedBy : "") + "."; }
+  else if (r.result === "WRONG_EVENT") { cls = "invalid"; ic = "xCircle"; title = "Autre événement"; sub = "Ce billet est pour « " + t.eventTitle + " », que vous n'êtes pas autorisé à contrôler."; }
   else { cls = "invalid"; ic = "xCircle"; title = "Billet invalide"; sub = t && t.status === "REFUNDED" ? "Ce billet a été remboursé." : "Aucun billet ne correspond à « " + r.code + " »."; }
   let html = '<div class="scan-result ' + cls + '"><div class="sr-icon">' + icon(ic) + '</div><div class="sr-title ' + cls + '">' + title + '</div><div class="sr-sub">' + escapeHTML(sub) + "</div></div>";
-  if (t && r.result !== "NOT_FOUND") {
+  if (t && r.result !== "NOT_FOUND" && r.result !== "WRONG_EVENT") {
     html += '<div class="participant-card"><div class="avatar" style="width:44px;height:44px;">' + escapeHTML(ini(t.participantName)) + '</div><div style="min-width:0;"><div class="p-title">' + escapeHTML(t.participantName) + '</div><div class="p-sub">' + escapeHTML(t.eventTitle) + '</div></div><span class="badge badge-blue">' + escapeHTML(t.ticketType) + "</span></div>" +
       '<div class="participant-detail"><div class="pd-row"><span class="pd-icon">' + icon("ticket") + '</span><span class="pd-label">N° billet</span><span class="pd-value">' + escapeHTML(t.number) + "</span></div>" +
       '<div class="pd-row"><span class="pd-icon">' + icon("calendar") + '</span><span class="pd-label">Émis le</span><span class="pd-value">' + escapeHTML(t.date + " · " + t.time) + "</span></div>" +
@@ -35,7 +36,9 @@ function showResult(r) {
 function handleCode(raw) {
   if (showingResult) return;
   scanner.stop();
-  const r = validateScannedTicket(raw, STAFF_NAME);
+  const me = window.SpaceAuth && SpaceAuth.refresh();
+  if (!me) { location.href = "connexion.html"; return; }          // compte désactivé entre-temps
+  const r = validateScannedTicket(raw, me.name, me.assignedEventIds);
   showResult(r); showView("result");
   if (navigator.vibrate) try { navigator.vibrate(r.result === "VALID" ? 80 : [60, 40, 60]); } catch (e) { }
 }

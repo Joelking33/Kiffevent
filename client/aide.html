@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aide et contact — KiffEvent</title>
+  <meta name="description" content="Questions fréquentes et contact du support KiffEvent." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base-client.css" />
+  <link rel="stylesheet" href="css/client-legal.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="Aide KiffEvent : questions fréquentes sur les billets, le paiement et le remboursement, et formulaire de contact.">
+</head>
+<body>
+  <a class="u-skip" href="#main">Aller au contenu</a>
+  <header class="navbar">
+    <a class="logo" href="../index.html" aria-label="KiffEvent — accueil">
+      <span class="logo-mark">✦</span>
+      <span>Kiff<span>Event</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="../index.html">Accueil</a>
+      <a href="evenements.html">Événements</a>
+      <a href="../index.html#categories">Catégories</a>
+      <a href="../index.html#comment">Comment ça marche</a>
+      <a href="../index.html#apropos">À propos</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-light u-linkbtn" data-auth="guest" href="connexion.html">Connexion</a>
+      <a class="btn btn-primary u-linkbtn" data-auth="guest" href="inscription.html">S'inscrire</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  </header>
+  <main id="main" class="u-main">
+    <article class="lg-wrap">
+      <h1>Aide et contact</h1>
+      <p class="lg-upd">Réponses aux questions les plus courantes.</p>
+      <div class="faq">
+        <details><summary>Où retrouver mes billets après un achat ?</summary><p>Dans la page « Mes billets » de votre compte. Chaque billet affiche son QR code, à présenter à l'entrée.</p></details>
+        <details><summary>Comment fonctionne le contrôle à l'entrée ?</summary><p>Le personnel scanne votre QR code. Un billet valide est accepté une seule fois ; un second scan du même billet est refusé.</p></details>
+        <details><summary>Quels moyens de paiement sont acceptés ?</summary><p>Wave, Orange Money, MTN Mobile Money, Moov Money et carte bancaire.</p></details>
+        <details><summary>Puis-je me faire rembourser ?</summary><p>Les billets ne sont remboursables qu'en cas d'annulation de l'événement. Consultez la <a href="remboursement.html">politique de remboursement</a>.</p></details>
+        <details><summary>J'ai oublié mon mot de passe.</summary><p>Utilisez le lien « Mot de passe oublié » de la <a href="connexion.html">page de connexion</a>.</p></details>
+        <details><summary>Je n'ai pas reçu mon billet.</summary><p>Connectez-vous avec le compte utilisé pour la commande puis ouvrez « Mes billets ». Si le billet n'y figure pas, écrivez-nous ci-dessous.</p></details>
+      </div>
+      <h2>Nous écrire</h2>
+      <form id="ctForm" class="ct-form" novalidate>
+        <div class="u-field"><label for="ctName">Nom et prénom</label><input id="ctName" type="text" autocomplete="name"></div>
+        <div class="u-field"><label for="ctEmail">Adresse e-mail</label><input id="ctEmail" type="email" autocomplete="email" inputmode="email"></div>
+        <div class="u-field"><label for="ctMsg">Votre message</label><textarea id="ctMsg" rows="5" style="padding:12px 14px;min-height:120px;resize:vertical"></textarea></div>
+        <button class="u-btn" type="submit" id="ctBtn">Envoyer le message</button>
+      </form>
+    </article>
+  </main>
+  <footer class="u-foot">
+    <div class="u-foot-in">
+      <span>© KiffEvent</span>
+      <nav aria-label="Informations légales">
+        <a href="cgu.html">Conditions générales</a>
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="remboursement.html">Remboursement</a>
+        <a href="aide.html">Aide et contact</a>
+      </nav>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
+  <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
+  <script src="js/client-aide.js"></script>
+</body>
+</html>

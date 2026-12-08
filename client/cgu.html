@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conditions générales d'utilisation — KiffEvent</title>
+  <meta name="description" content="Conditions d'utilisation de la plateforme de billetterie KiffEvent." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base-client.css" />
+  <link rel="stylesheet" href="css/client-legal.css" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <meta name="theme-color" content="#1948d6">
+  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="KiffEvent — billetterie événementielle en Côte d'Ivoire.">
+</head>
+<body>
+  <a class="u-skip" href="#main">Aller au contenu</a>
+  <header class="navbar">
+    <a class="logo" href="../index.html" aria-label="KiffEvent — accueil">
+      <span class="logo-mark">✦</span>
+      <span>Kiff<span>Event</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="../index.html">Accueil</a>
+      <a href="evenements.html">Événements</a>
+      <a href="../index.html#categories">Catégories</a>
+      <a href="../index.html#comment">Comment ça marche</a>
+      <a href="../index.html#apropos">À propos</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-light u-linkbtn" data-auth="guest" href="connexion.html">Connexion</a>
+      <a class="btn btn-primary u-linkbtn" data-auth="guest" href="inscription.html">S'inscrire</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+  </header>
+  <main id="main" class="u-main">
+    <article class="lg-wrap">
+      <h1>Conditions générales d'utilisation</h1>
+      <p class="lg-upd">Dernière mise à jour : décembre 2026</p>
+      <p class="lg-note">Document type fourni pour la phase de développement. Il doit être relu et validé par un juriste avant le lancement public de KiffEvent.</p>
+      <section><h2>1. Objet</h2>
+        <p>KiffEvent est une plateforme en ligne qui permet aux organisateurs de publier des événements et de vendre des billets, et aux participants d'acheter ces billets. Les présentes conditions encadrent l'utilisation du site par toute personne qui crée un compte ou passe commande.</p>
+      </section>
+      <section><h2>2. Rôle de KiffEvent</h2>
+        <p>KiffEvent agit comme intermédiaire technique entre l'organisateur et l'acheteur. L'organisateur reste seul responsable du contenu de l'événement, de sa tenue, de son programme et de sa sécurité.</p>
+      </section>
+      <section><h2>3. Compte utilisateur</h2>
+        <p>Pour acheter, vous devez créer un compte avec des informations exactes (nom, adresse e-mail, téléphone). Vous êtes responsable de la confidentialité de votre mot de passe et de toute action réalisée depuis votre compte.</p>
+      </section>
+      <section><h2>4. Commande et paiement</h2>
+        <p>Les prix sont indiqués en francs CFA (FCFA), taxes comprises le cas échéant. Des frais de service peuvent s'ajouter ; ils sont affichés avant le paiement. La commande est confirmée uniquement après la validation du paiement par l'opérateur choisi (mobile money ou carte).</p>
+      </section>
+      <section><h2>5. Billets et accès à l'événement</h2>
+        <p>Chaque billet est identifié par un numéro unique et un QR code. Un billet ne peut être utilisé qu'une seule fois : après le premier scan à l'entrée, il est considéré comme utilisé. Vous devez protéger votre QR code ; sa copie ou sa revente non autorisée peut entraîner le refus d'accès.</p>
+      </section>
+      <section><h2>6. Annulation, report et remboursement</h2>
+        <p>Les conditions de remboursement sont décrites dans la page « Politique de remboursement ».</p>
+      </section>
+      <section><h2>7. Comportement et suspension</h2>
+        <p>KiffEvent peut suspendre un compte en cas de fraude, d'usage abusif ou de non-respect des présentes conditions.</p>
+      </section>
+      <section><h2>8. Données personnelles</h2>
+        <p>Le traitement de vos données est décrit dans la politique de confidentialité.</p>
+      </section>
+      <section><h2>9. Droit applicable</h2>
+        <p>Les présentes conditions sont régies par le droit applicable en Côte d'Ivoire. En cas de litige, une solution amiable sera recherchée avant toute action devant les juridictions compétentes.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="u-foot">
+    <div class="u-foot-in">
+      <span>© KiffEvent</span>
+      <nav aria-label="Informations légales">
+        <a href="cgu.html">Conditions générales</a>
+        <a href="confidentialite.html">Confidentialité</a>
+        <a href="remboursement.html">Remboursement</a>
+        <a href="aide.html">Aide et contact</a>
+      </nav>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/client-data.js"></script>
+  <script src="js/client-api.js"></script>
+  <script src="js/client-common.js"></script>
+  <script src="js/client-ui.js"></script>
+</body>
+</html>

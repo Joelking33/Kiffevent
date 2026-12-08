@@ -317,3 +317,6 @@ body{background:#fff}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+.co-btn-outline{text-decoration:none}
+
+@media(max-width:900px){.co-nav{gap:14px}.co-nav .main-nav{display:none}.co-nav .co-actions{margin-left:auto}.co-profile-name{display:none}}

@@ -17,6 +17,10 @@
 (function () {
   "use strict";
 
+  /* Dates de démonstration relatives à aujourd'hui (les exemples restent « à venir »).
+     Un vrai événement fournira sa date AAAA-MM-JJ depuis l'API. */
+  function inDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
   const IMG = {
     concert:    "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=85",
     sport:      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85",
@@ -33,7 +37,7 @@
       id: "fally-ipupa-live-abidjan",
       title: "Fally Ipupa Live Abidjan 2026", cat: "Concerts", tag: "EN VEDETTE", tagClass: "purple-tag",
       featured: true, popular: true,
-      dateISO: "2026-11-28", time: "20h00", doors: "18h00",
+      dateISO: inDays(21), time: "20h00", doors: "18h00",
       place: "Palais de la Culture", city: "Treichville, Abidjan",
       image: IMG.concert,
       gallery: [IMG.concert, IMG.afrobeat, IMG.festival],
@@ -64,7 +68,7 @@
     {
       id: "finale-championnat-national",
       title: "Finale Championnat National", cat: "Sport", tag: "SPORT", tagClass: "green-tag", popular: true,
-      dateISO: "2026-10-10", time: "16h00", doors: "14h30",
+      dateISO: inDays(9), time: "16h00", doors: "14h30",
       place: "Palais des Sports", city: "Treichville, Abidjan",
       image: IMG.sport,
       rating: 4.6, reviewsCount: 540, ratingDist: [68, 22, 6, 2, 2], interested: 342,
@@ -94,7 +98,7 @@
     {
       id: "abidjan-music-festival",
       title: "Abidjan Music Festival", cat: "Festivals", tag: "FESTIVAL", tagClass: "pink-tag", popular: true,
-      dateISO: "2026-11-01", time: "15h00", doors: "13h00",
+      dateISO: inDays(30), time: "15h00", doors: "13h00",
       place: "Jardin Botanique", city: "Abidjan",
       image: IMG.festival,
       gallery: [IMG.festival, IMG.afrobeat],
@@ -126,7 +130,7 @@
     {
       id: "leadership-innovation",
       title: "Leadership & Innovation", cat: "Conférences", tag: "CONFÉRENCE", tagClass: "blue-tag",
-      dateISO: "2026-10-16", time: "09h00", doors: "08h00",
+      dateISO: inDays(14), time: "09h00", doors: "08h00",
       place: "Sofitel Hôtel Ivoire", city: "Cocody, Abidjan",
       image: IMG.conference,
       rating: 4.7, reviewsCount: 423, ratingDist: [74, 19, 5, 1, 1], interested: 96,
@@ -159,7 +163,7 @@
     {
       id: "le-malade-imaginaire",
       title: "Le Malade imaginaire", cat: "Théâtre", tag: "THÉÂTRE", tagClass: "purple-tag",
-      dateISO: "2026-10-20", time: "19h00", doors: "18h00",
+      dateISO: inDays(6), time: "19h00", doors: "18h00",
       place: "Théâtre National", city: "Abidjan",
       image: IMG.theatre,
       rating: 4.5, reviewsCount: 215, ratingDist: [62, 27, 8, 2, 1], interested: 74,
@@ -189,7 +193,7 @@
     {
       id: "masterclass-creation-digitale",
       title: "Masterclass Création Digitale", cat: "Formation", tag: "FORMATION", tagClass: "blue-tag",
-      dateISO: "2026-11-02", time: "10h00", doors: "09h30",
+      dateISO: inDays(17), time: "10h00", doors: "09h30",
       place: "Abidjan Cocody", city: "Abidjan",
       image: IMG.formation,
       rating: 4.6, reviewsCount: 312, ratingDist: [70, 22, 5, 2, 1], interested: 58,
@@ -220,7 +224,7 @@
     {
       id: "soiree-afrobeat",
       title: "Soirée Afrobeat", cat: "Concerts", tag: "CONCERT", tagClass: "purple-tag",
-      dateISO: "2026-11-13", time: "21h00", doors: "20h00",
+      dateISO: inDays(11), time: "21h00", doors: "20h00",
       place: "Marcory", city: "Abidjan",
       image: IMG.afrobeat,
       gallery: [IMG.afrobeat, IMG.concert],
@@ -307,7 +311,10 @@
 
   let created = [];
   try { created = JSON.parse(localStorage.getItem("kiffevent:createdEvents") || "[]"); } catch (_) {}
-  const events = BASE.concat(Array.isArray(created) ? created : []).map(normalize);
+  // Seuls les événements publiés ET validés par l'administration sont visibles côté client
+  // (un événement sans champ « status » — ancien format — reste visible).
+  const visible = e => !e.status || (e.status === "PUBLISHED" && e.reviewStatus === "APPROVED");
+  const events = BASE.concat(Array.isArray(created) ? created.filter(visible) : []).map(normalize);
 
   window.KIFF = {
     events,
