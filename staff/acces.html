@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accès au contrôle — KiffEvent</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="css/auth.css">
+<script src="js/space-auth.js" data-role="STAFF" data-session="kiffevent:session:staff"></script></head>
+<body class="auth"><main class="auth-card">
+<div class="auth-logo"><img src="../assets/logos/kiffevent-mark-white.svg" alt="">KiffEvent</div>
+<span class="auth-badge">Espace Staff</span>
+<h1 id="title">Contrôle des billets</h1>
+<p class="sub" id="sub"></p>
+<div class="info bad" id="msg" role="alert" hidden></div>
+<form id="codeForm" novalidate hidden>
+<div class="f"><label for="code">Votre identifiant personnel</label><input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" style="letter-spacing:.14em;font-weight:700;text-transform:uppercase"><span class="err" data-err="code" role="alert"></span></div>
+<button class="btn-main" type="submit">Accéder au scanner</button>
+<p class="sub" style="margin-top:14px;font-size:13px">Identifiant oublié ? Demandez-le à votre organisateur. Cet appareil restera connecté.</p>
+</form>
+<a class="btn-main" id="go" href="scanner-controle.html" style="display:none;text-align:center;text-decoration:none">Commencer à scanner</a>
+</main><script src="js/acces.js"></script></body></html>

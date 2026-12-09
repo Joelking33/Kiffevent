@@ -114,6 +114,8 @@ model Event {
   updatedAt     DateTime     @updatedAt
   ticketTypes   TicketType[]
   tickets       Ticket[]
+  designs       TicketDesign[]
+  designMode    DesignMode   @default(ALL)   // ALL = un design pour tous les types ; PER_TYPE = un par type
   promoCodes    PromoCode[]
   favorites     Favorite[]
   assignments   StaffAssignment[]
@@ -129,6 +131,8 @@ model TicketType {
   price   Int                             // FCFA, 0 = gratuit
   places  Int                             // capacité totale (front : "remaining")
   color   String?
+  designId String?                        // design appliqué à ce type (mode PER_TYPE), sinon celui de l'événement
+  design  TicketDesign? @relation("TypeDesign", fields: [designId], references: [id])
   tickets Ticket[]
   @@unique([eventId, slug])
   @@unique([eventId, name])
@@ -168,6 +172,8 @@ model Ticket {
   ownerId      String?                     // null si compte supprimé (anonymisé)
   owner        User?        @relation(fields: [ownerId], references: [id])
   participantName String
+  designId     String?                     // design FIGÉ à l'achat ; modifiable seulement via « Appliquer aux billets déjà vendus »
+  design       TicketDesign? @relation(fields: [designId], references: [id])
   price        Int
   status       TicketStatus @default(VALID)
   usedAt       DateTime?
@@ -262,4 +268,26 @@ model SupportMessage {
   subject   String
   message   String
   createdAt DateTime @default(now())
+}
+
+enum DesignMode {
+  ALL
+  PER_TYPE
+}
+
+// Design d'un billet (front : window.TicketDesign). Les anciennes versions restent en base : les billets déjà vendus les référencent.
+model TicketDesign {
+  id         String   @id @default(cuid())
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id])
+  isCurrent  Boolean  @default(true)       // false = archivé (garde les billets déjà émis)
+  color      String                        // #rrggbb, assombri côté serveur si contraste avec le blanc < 4.5
+  pattern    String                        // vagues | cercles | rayures | aucun
+  label      String   @default("")         // max 28 caractères
+  showPrice  Boolean  @default(true)
+  imageUrl   String?                       // image de fond facultative (JPEG/PNG/WebP, 2 Mo max, stockée en objet)
+  createdAt  DateTime @default(now())
+  typeUses   TicketType[] @relation("TypeDesign")
+  tickets    Ticket[]
+  @@index([eventId])
 }

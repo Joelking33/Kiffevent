@@ -1603,3 +1603,124 @@ tbody tr:hover {
 .dash-list .list-row .qty{white-space:nowrap}
 .org-modal-note{font-size:12.5px;color:var(--text-muted);margin:-4px 0 12px}
 @media (max-width:640px){.row-actions{flex-wrap:wrap}}
+
+/* ---- Espacement des panneaux (Codes promo ≠ collé au tableau des billets) ---- */
+.page > .panel + .panel, .page > .panel + .stats-grid, .page > .table-card + .panel { margin-top: 28px; }
+#promoPanel { margin-top: 32px; }
+#evLinksPanel { margin-bottom: 28px; }
+#evLinksPanel h3 { font-size: 15px; font-weight: 800; }
+
+/* ---- Liens d'événement et accès staff ---- */
+.evlink { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin: 10px 0 0; background: linear-gradient(180deg, #f5f8ff, #eef3ff); border: 1px solid #d3e0ff; border-radius: 14px; }
+.evlink-info { flex: 1 1 180px; min-width: 0; }
+.evlink-info strong { display: block; font-size: 14.5px; color: #0f1c4d; }
+.linkbox { display: flex; align-items: stretch; flex: 2 1 320px; min-width: 0; background: #fff; border: 1.5px solid #bcd0ff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(25, 72, 214, .08); }
+.linkbox input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 11px 12px; font: 600 13px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1948d6; background: transparent; text-overflow: ellipsis; }
+.linkbox .copy-btn { display: inline-flex; align-items: center; gap: 7px; border: 0; background: #2e6bf0; color: #fff; font: 700 13.5px/1 inherit; padding: 0 16px; cursor: pointer; white-space: nowrap; }
+.linkbox .copy-btn:hover { background: #1948d6; }
+.linkbox .copy-btn.done { background: #12a150; }
+.linkbox .copy-btn svg { width: 16px; height: 16px; }
+.evlink .renew-btn { border: 1.5px solid #f3c0bb; background: #fff; color: #b42318; font-weight: 700; font-size: 13px; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.evlink .renew-btn:hover { background: #fef3f2; }
+.access-code { text-align: center; background: linear-gradient(180deg, #f5f8ff, #eef3ff); border: 1.5px dashed #8fb0ff; border-radius: 16px; padding: 18px 12px 14px; margin: 6px 0 16px; }
+.access-code small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5b6785; margin-bottom: 6px; }
+.access-code output { display: block; font: 800 30px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .14em; color: #1948d6; margin-bottom: 12px; }
+.invite-ev { font-size: 13px; font-weight: 700; color: #33415c; margin: 12px 0 6px; }
+#inviteModal .modal-actions .btn-primary, #inviteModal .modal-actions .btn { min-height: 44px; }
+@media (max-width: 560px) { .linkbox { flex-basis: 100%; } .access-code output { font-size: 24px; } }
+#inviteModal .modal-actions { flex-wrap: wrap; gap: 10px; }
+#inviteModal .modal-actions .btn { flex: 1 1 200px; justify-content: center; text-align: center; }
+#promoForm { margin-bottom: 24px; }
+#promoPanel .panel-head { margin-bottom: 18px; }
+
+/* TICKETCSS:BEGIN — billet KiffEvent (généré par gen3/build_ticket.py) */
+.tk-box{container-type:inline-size;width:100%;max-width:940px;margin:0 auto;padding:0 8px 8px 0;box-sizing:border-box}
+.tk{position:relative;display:flex;text-align:left;color:#fff;font-family:inherit;filter:drop-shadow(6px 6px 0 var(--tk-shade,#0d2a7a));-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tk-main{position:relative;flex:1 1 auto;min-width:0;min-height:310px;box-sizing:border-box;padding:26px 30px;display:flex;gap:24px;overflow:hidden;border-radius:18px 0 0 18px;background:linear-gradient(135deg,var(--tk-a),var(--tk-a2));
+  -webkit-mask:radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+  mask:radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+.tk-img{position:absolute;inset:0;background:center/cover no-repeat;opacity:.38;mix-blend-mode:luminosity}
+.tk-pat{position:absolute;pointer-events:none}
+svg.tk-pat{left:0;top:0;width:100%;height:100%;opacity:.16}
+.tk-c1{left:-70px;top:150px;width:260px;height:260px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}
+.tk-c2{left:-30px;top:190px;width:180px;height:180px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}
+.tk-c3{right:60px;top:-110px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.07)}
+.tk-stripes{inset:0;background:repeating-linear-gradient(120deg,rgba(255,255,255,.09) 0 22px,rgba(255,255,255,0) 22px 52px)}
+.tk-left{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.tk-label{align-self:flex-start;background:#fff;color:var(--tk-a2);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-title{margin:0;font-weight:800;font-size:clamp(28px,4.8cqw,44px);line-height:1.04;letter-spacing:-.01em;overflow-wrap:anywhere;color:#fff}
+.tk-org{margin:10px 0 0;font-size:13px;font-weight:600;opacity:.92}
+.tk-right{position:relative;flex:0 0 clamp(210px,29cqw,266px);min-width:0;padding-top:42px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.tk-info{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;line-height:1.35}
+.tk-info strong{font-size:14px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.tk-cells{display:flex;border:1.5px solid rgba(255,255,255,.75);border-radius:12px;padding:9px 4px}
+.tk-cells>div{flex:1 1 0;min-width:0;padding:0 10px}
+.tk-cells>div+div{flex:1.4 1 0;border-left:1.5px solid rgba(255,255,255,.5)}
+.tk-cells small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.88}
+.tk-cells b{display:block;margin-top:2px;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-price{position:absolute;right:20px;top:12px;width:76px;height:76px;border-radius:50%;background:var(--tk-badge);color:#2b1d00;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(8deg);box-shadow:0 3px 0 rgba(0,0,0,.18);text-align:center;line-height:1.05}
+.tk-price small{font-size:9.5px;font-weight:800;letter-spacing:.1em}
+.tk-price b{font-size:15px;font-weight:800;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-stub{position:relative;flex:0 0 250px;box-sizing:border-box;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;border-radius:0 18px 18px 0;background:var(--tk-stub);
+  -webkit-mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+  mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+.tk-stub:before{content:"";position:absolute;left:0;top:22px;bottom:22px;border-left:3px dotted rgba(255,255,255,.75)}
+.tk-qrcard{position:relative;width:100%;max-width:190px;background:#fff;color:#0f1c4d;border-radius:22px;padding:14px 14px 12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.tk-qrcard span{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.tk-qr{width:100%;aspect-ratio:1/1;line-height:0}.tk-qr svg{width:100%;height:100%;display:block}
+.tk-stub code{position:relative;font:700 12.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tk-off{filter:grayscale(.85) drop-shadow(6px 6px 0 #6b7280);opacity:.75}
+@container (max-width:759px){
+  .tk{flex-direction:column}
+  .tk-main{border-radius:18px 18px 0 0;flex-direction:column;min-height:0;padding:22px 22px 24px;
+    -webkit-mask:radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+    mask:radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+  .tk-left{gap:26px;padding-right:84px}
+  .tk-title{font-size:clamp(26px,7.4cqw,36px)}
+  .tk-right{flex:0 0 auto;padding-top:0}
+  .tk-price{right:16px;top:14px}
+  .tk-stub{flex:0 0 auto;border-radius:0 0 18px 18px;padding:24px 18px 20px;
+    -webkit-mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+    mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+  .tk-stub:before{left:22px;right:22px;top:0;bottom:auto;border-left:0;border-top:3px dotted rgba(255,255,255,.75)}
+  .tk-qrcard{max-width:230px}
+}
+@media print{.tk-box{max-width:none}.tk{filter:none}}
+/* TICKETCSS:END */
+
+/* ---- Page « Personnaliser les billets » ---- */
+.dz-head-actions{display:flex;gap:10px;flex-wrap:wrap}
+.dz-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.dz-event{flex:1 1 260px;max-width:420px;margin:0}
+.dz-mode{display:flex;background:#eef3ff;border-radius:12px;padding:4px;gap:4px}
+.dz-mode button{height:40px;padding:0 16px;border:0;background:transparent;color:#33415c;border-radius:9px;font:700 13.5px inherit;font-family:inherit;cursor:pointer}
+.dz-mode button[aria-pressed="true"]{background:#2457d6;color:#fff}
+.dz-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.dz-tabs button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;border:1.5px solid #dfe7fa;background:#fff;border-radius:12px;font:700 14px inherit;font-family:inherit;color:#0f1c4d;cursor:pointer}
+.dz-tabs button[aria-pressed="true"]{border:2px solid #2457d6;background:#eef3ff}
+.dz-tabs i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.dz-tabs span{font-weight:600;color:#5b6785}
+.dz-grid{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-bottom:28px}
+.dz-controls{flex:1 1 340px;max-width:440px;display:flex;flex-direction:column;gap:22px}
+.dz-side{flex:2 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.dz-group h3{margin:0 0 10px;font-size:14px;font-weight:800}
+.dz-group input[type=text]{width:100%;height:44px;box-sizing:border-box;border:1.5px solid #c9d6f5;border-radius:10px;padding:0 12px;font:600 14.5px inherit;font-family:inherit}
+.dz-swatches{display:flex;flex-wrap:wrap;gap:10px}
+.dz-swatches button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #c9d6f5;cursor:pointer}
+.dz-swatches button[aria-pressed="true"]{box-shadow:0 0 0 3px #2457d6}
+.dz-row{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:13px;font-weight:600;color:#5b6785}
+.dz-row input[type=color]{width:46px;height:38px;padding:2px;border:1.5px solid #c9d6f5;border-radius:10px;background:#fff;cursor:pointer}
+.dz-hint{font-size:12.5px;color:#b54708;font-weight:600}
+.dz-opt{font-weight:600;color:#5b6785}
+.dz-patterns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dz-patterns button{height:74px;border:1.5px solid #dfe7fa;background:#fff;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 12.5px inherit;font-family:inherit;color:#33415c;cursor:pointer}
+.dz-patterns button[aria-pressed="true"]{border:2px solid #2457d6;background:#eef3ff;color:#0f1c4d}
+.dz-row-between{display:flex;align-items:center;justify-content:space-between;gap:12px}.dz-row-between h3{margin:0}
+.dz-row-between input{width:22px;height:22px;accent-color:#2457d6}
+.dz-img{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.dz-prev-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.dz-prev-head h3{margin:0;font-size:15px;font-weight:800}
+.dz-live{font-size:12.5px;font-weight:700;color:#067647;background:#e7f8ef;border-radius:999px;padding:5px 12px}
+.dz-preview{background:#eef3ff;border-radius:14px;padding:26px 18px 22px;overflow:hidden}
+.dz-notes p{margin:0 0 8px;font-size:13.5px;color:#33415c;font-weight:600}
+.dz-sold{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed #c9d6f5}
+.dz-sold span{font-size:13px;color:#5b6785;font-weight:600}

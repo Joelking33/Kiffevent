@@ -1,3 +1,86 @@
+/* TICKETDESIGN:BEGIN — Module commun du billet (copie identique dans client/js/client-ui.js et organisateur/js/script.js, généré par gen3/build_ticket.py)
+   Un design = { color, pattern, label, showPrice, image }. Résolution : événement.ticketDesign { mode: "ALL" | "PER_TYPE", all, byType } ;
+   sans réglage -> design KiffEvent par défaut. Chaque billet vendu mémorise son designId (archive de l'événement : designArchive). */
+(function () {
+  "use strict";
+  if (window.TicketDesign) return;
+  var PALETTE = [["Bleu", "#2457d6"], ["Bleu nuit", "#14296b"], ["Vert", "#0b7a52"], ["Violet", "#6d3fd1"], ["Rose", "#c2255c"], ["Orange", "#c2570c"], ["Noir", "#1b1b24"]];
+  var PATTERNS = ["vagues", "cercles", "rayures", "aucun"];
+  var DEFAULT = { color: "#2457d6", pattern: "vagues", label: "", showPrice: true, image: null };
+  var IMG_RE = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function toHex(a) { return "#" + a.map(function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"); }).join(""); }
+  function lum(h) { var c = rgb(h).map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contrastWhite(h) { return 1.05 / (lum(h) + .05); }
+  function darken(h, f) { return toHex(rgb(h).map(function (v) { return v * (1 - f); })); }
+  function okColor(h) { return typeof h === "string" && /^#[0-9a-f]{6}$/i.test(h); }
+  function readable(h) { var n = 0; while (contrastWhite(h) < 4.5 && n++ < 20) h = darken(h, .08); return h; }
+
+  function clean(d, fallbackLabel) {
+    d = d || {};
+    var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color;
+    return {
+      color: readable(c), pattern: PATTERNS.indexOf(d.pattern) >= 0 ? d.pattern : DEFAULT.pattern,
+      label: String(d.label == null ? (fallbackLabel || "") : d.label).replace(/\s+/g, " ").trim().slice(0, 28),
+      showPrice: d.showPrice !== false, image: typeof d.image === "string" && d.image.length < 450000 && IMG_RE.test(d.image) ? d.image : null
+    };
+  }
+  function theme(d) { var a = d.color; return { a: a, a2: darken(a, .14), stub: darken(a, .3), shade: darken(a, .5), badge: lum(a) < .04 ? "#f5b82e" : "#ffc933" }; }
+  function idOf(d) {
+    var s = [d.color, d.pattern, d.label, d.showPrice ? 1 : 0, d.image ? d.image.length + d.image.slice(-24) : ""].join("|"), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return "d" + (h >>> 0).toString(36);
+  }
+  // Design appliqué à un type de billet d'un événement (réglage courant)
+  function pick(ev, typeId) {
+    var cfg = ev && ev.ticketDesign, d = DEFAULT;
+    if (cfg) { d = cfg.mode === "PER_TYPE" && cfg.byType && cfg.byType[typeId] ? cfg.byType[typeId] : (cfg.all || DEFAULT); }
+    return clean(d, ev && (ev.type || ev.cat) || "");
+  }
+  // Design mémorisé à la vente (par designId), sinon réglage courant
+  function forTicket(ev, designId, typeId) {
+    var a = ev && ev.designArchive && designId && ev.designArchive[designId];
+    return a ? clean(a, ev.type || "") : pick(ev, typeId);
+  }
+  function typeIdByName(ev, name) { var t = ((ev && ev.tickets) || []).filter(function (x) { return x.name === name; })[0]; return t ? t.id : null; }
+  function money(n) { n = Math.round(+n || 0); return n === 0 ? "Gratuit" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " F"; }
+  function dateLabel(iso) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!p) return "";
+    var d = new Date(+p[1], +p[2] - 1, +p[3]);
+    return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "");
+  }
+  var QR_SAMPLE = "M0 0h7v1h-7zM8 0h5v1h-5zM14 0h2v1h-2zM19 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h2v1h-2zM15 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM17 2h2v1h-2zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h4v1h-4zM18 3h3v1h-3zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h11v1h-11zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM17 5h3v1h-3zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h2v1h-2zM12 7h3v1h-3zM17 7h1v1h-1zM0 8h1v1h-1zM3 8h4v1h-4zM8 8h3v1h-3zM12 8h2v1h-2zM16 8h1v1h-1zM21 8h4v1h-4zM26 8h2v1h-2zM1 9h1v1h-1zM5 9h1v1h-1zM7 9h2v1h-2zM14 9h1v1h-1zM19 9h1v1h-1zM21 9h1v1h-1zM26 9h1v1h-1zM1 10h6v1h-6zM10 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM22 10h2v1h-2zM25 10h3v1h-3zM0 11h1v1h-1zM2 11h3v1h-3zM7 11h1v1h-1zM11 11h3v1h-3zM15 11h3v1h-3zM20 11h2v1h-2zM25 11h2v1h-2zM28 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h2v1h-2zM12 12h2v1h-2zM15 12h7v1h-7zM23 12h1v1h-1zM25 12h4v1h-4zM0 13h1v1h-1zM3 13h2v1h-2zM8 13h1v1h-1zM11 13h1v1h-1zM15 13h1v1h-1zM19 13h5v1h-5zM25 13h3v1h-3zM2 14h7v1h-7zM12 14h1v1h-1zM14 14h5v1h-5zM20 14h1v1h-1zM22 14h7v1h-7zM0 15h1v1h-1zM7 15h2v1h-2zM10 15h1v1h-1zM13 15h1v1h-1zM19 15h1v1h-1zM0 16h5v1h-5zM6 16h1v1h-1zM11 16h1v1h-1zM17 16h1v1h-1zM19 16h3v1h-3zM23 16h1v1h-1zM27 16h2v1h-2zM4 17h2v1h-2zM8 17h1v1h-1zM10 17h3v1h-3zM16 17h1v1h-1zM18 17h3v1h-3zM22 17h1v1h-1zM25 17h2v1h-2zM0 18h3v1h-3zM4 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM14 18h1v1h-1zM17 18h2v1h-2zM20 18h5v1h-5zM26 18h1v1h-1zM0 19h1v1h-1zM4 19h2v1h-2zM9 19h5v1h-5zM15 19h1v1h-1zM17 19h2v1h-2zM20 19h2v1h-2zM1 20h1v1h-1zM3 20h1v1h-1zM6 20h2v1h-2zM9 20h4v1h-4zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h7v1h-7zM28 20h1v1h-1zM10 21h2v1h-2zM13 21h4v1h-4zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h3v1h-3zM0 22h7v1h-7zM8 22h1v1h-1zM13 22h3v1h-3zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM26 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h2v1h-2zM12 23h3v1h-3zM18 23h3v1h-3zM24 23h1v1h-1zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM11 24h1v1h-1zM13 24h1v1h-1zM15 24h2v1h-2zM18 24h1v1h-1zM20 24h5v1h-5zM26 24h3v1h-3zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM10 25h2v1h-2zM14 25h1v1h-1zM16 25h7v1h-7zM24 25h1v1h-1zM26 25h2v1h-2zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h2v1h-2zM13 26h3v1h-3zM17 26h1v1h-1zM20 26h2v1h-2zM24 26h1v1h-1zM26 26h3v1h-3zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h3v1h-3zM14 27h1v1h-1zM20 27h3v1h-3zM24 27h2v1h-2zM27 27h2v1h-2zM0 28h7v1h-7zM8 28h1v1h-1zM11 28h3v1h-3zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM25 28h4v1h-4z";
+  function sampleQr() { return '<svg viewBox="-1 -1 31 31" shape-rendering="crispEdges" role="img" aria-label="Exemple de QR code"><path fill="#0b1230" d="' + QR_SAMPLE + '"/></svg>'; }
+
+  var PAT = {
+    vagues: '<svg class="tk-pat" viewBox="0 0 650 310" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M-20 70C100 10 200 130 330 70S560 10 680 80"/><path d="M-20 120C100 60 200 180 330 120S560 60 680 130"/><path d="M-20 170C100 110 200 230 330 170S560 110 680 180"/><path d="M-20 220C100 160 200 280 330 220S560 160 680 230"/><path d="M-20 270C100 210 200 330 330 270S560 210 680 280"/></svg>',
+    cercles: '<span class="tk-pat tk-c1" aria-hidden="true"></span><span class="tk-pat tk-c2" aria-hidden="true"></span><span class="tk-pat tk-c3" aria-hidden="true"></span>',
+    rayures: '<span class="tk-pat tk-stripes" aria-hidden="true"></span>', aucun: ""
+  };
+  var ICO = {
+    note: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>'
+  };
+
+  /* o = { design, event:{title,dateISO,time,place,organizer,type}, ticket:{typeName,participant,number,price}, qr (svg), status } */
+  function html(o) {
+    var d = clean(o.design, o.event && o.event.type), t = theme(d), ev = o.event || {}, tk = o.ticket || {};
+    var vars = "--tk-a:" + t.a + ";--tk-a2:" + t.a2 + ";--tk-stub:" + t.stub + ";--tk-shade:" + t.shade + ";--tk-badge:" + t.badge;
+    var label = d.label || ev.type || "Billet", dl = ev.dateLabel || dateLabel(ev.dateISO);
+    return '<div class="tk-box"><div class="tk' + (o.status && o.status !== "VALID" ? " tk-off" : "") + '" style="' + vars + '">' +
+      '<div class="tk-main">' + (d.image ? '<span class="tk-img" style="background-image:url(' + d.image + ')" aria-hidden="true"></span>' : "") + (PAT[d.pattern] || "") +
+      '<div class="tk-left"><span class="tk-label">' + esc(label) + '</span><div><h3 class="tk-title">' + esc(ev.title || "Événement") + '</h3>' + (ev.organizer ? '<p class="tk-org">' + esc(ev.organizer) + '</p>' : "") + '</div></div>' +
+      '<div class="tk-right"><div class="tk-info"><strong>' + esc(dl) + '</strong>' + (ev.place ? '<span>' + esc(ev.place) + '</span>' : "") + (ev.time ? '<span>Début : ' + esc(ev.time) + '</span>' : "") + '</div>' +
+      '<div class="tk-cells"><div><small>Billet</small><b>' + esc(tk.typeName || "") + '</b></div><div><small>Participant</small><b>' + esc(tk.participant || "") + '</b></div></div></div>' +
+      (d.showPrice ? '<div class="tk-price"><small>PRIX</small><b>' + esc(money(tk.price)) + '</b></div>' : "") + '</div>' +
+      '<div class="tk-stub"><div class="tk-qrcard"><div class="tk-qr">' + (o.qr || sampleQr()) + '</div><span>Entrée · 1 personne</span></div><code>' + esc(tk.number || "KEV-AAAAMMJJ-0000") + '</code></div>' +
+      '</div></div>';
+  }
+
+  window.TicketDesign = { PALETTE: PALETTE, PATTERNS: PATTERNS, DEFAULT: DEFAULT, clean: clean, theme: theme, idOf: idOf, pick: pick, forTicket: forTicket, typeIdByName: typeIdByName, html: html, money: money, dateLabel: dateLabel, sampleQr: sampleQr, readable: readable };
+})();
+/* TICKETDESIGN:END */
 /* ============================================================
    KIFFEVENT — ESPACE ORGANISATEUR
    Interactivité (JavaScript Vanilla, sans framework)
@@ -518,33 +601,67 @@
   function openStaffForm(m) {
     editingStaff = m || null; staffForm.reset(); se(""); $all("[aria-invalid]", staffForm).forEach(function (i) { i.removeAttribute("aria-invalid"); });
     $("#addStaffModal h3").textContent = m ? "Modifier le membre" : "Ajouter un membre";
-    $("#stEmail").readOnly = !!m; $("#stPass").placeholder = m ? "Laisser vide pour ne pas changer" : "8 caractères, lettre + chiffre";
-    if (m) { $("#stName").value = m.name; $("#stPhone").value = m.phone; $("#stEmail").value = m.email; $("#stRole").value = m.staffRole || "Contrôle des billets"; }
+    staffForm.querySelector("button[type=submit]").textContent = m ? "Enregistrer" : "Ajouter et générer l'identifiant";
+    if (m) { $("#stName").value = m.name; $("#stPhone").value = m.phone || ""; $("#stRole").value = m.staffRole || "Contrôle des billets"; }
     staffEventsBox(m ? m.assignedEventIds : []);
     O.openModal("#addStaffModal");
   }
   $("#openAddStaff").addEventListener("click", function () { openStaffForm(null); });
 
+  var lastMsg = "";
+  var COPY_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+  function linkBox(url) { return '<div class="linkbox"><input type="text" readonly value="' + esc(url) + '" onclick="this.select()" aria-label="Lien"><button type="button" class="copy-btn" data-url="' + esc(url) + '">' + COPY_ICO + 'Copier</button></div>'; }
+  document.addEventListener("click", function (e) { var b = e.target.closest(".copy-btn"); if (!b || !b.dataset.url) return; copyText(b.dataset.url, "Lien copié."); b.classList.add("done"); b.lastChild.textContent = "Copié"; setTimeout(function () { b.classList.remove("done"); b.lastChild.textContent = "Copier"; }, 1600); });
+  function copyText(t, ok) { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(ok); }, function () { toast("Copie impossible : sélectionnez le texte manuellement."); }); }
+  function showAccess(m, code) {
+    var evs = myEvents().filter(function (e) { return (m.assignedEventIds || []).indexOf(e.id) >= 0; });
+    $("#inviteTitle").textContent = "Accès de " + m.name;
+    $("#inviteSub").textContent = evs.length ? "Remettez-lui son identifiant et le lien de l'événement." : "Ce membre n'est affecté à aucun événement : modifiez-le pour lui en affecter un.";
+    $("#inviteCode").textContent = code;
+    var links = evs.map(function (e) { return { t: e.title, l: A.eventLink(e.id) }; });
+    $("#inviteLinks").innerHTML = links.length ? links.map(function (x) { return '<div class="invite-ev">' + esc(x.t) + '</div>' + linkBox(x.l); }).join("") : '<span class="tbl-sub">Aucun événement affecté</span>';
+    $("#inviteCopyCode").onclick = function () { copyText(code, "Identifiant copié."); };
+    lastMsg = "Bonjour " + m.name + ", voici votre accès pour contrôler les billets (KiffEvent).\n" + links.map(function (x) { return "Événement « " + x.t + " » : " + x.l; }).join("\n") + "\nVotre identifiant personnel : " + code + "\nOuvrez le lien, saisissez l'identifiant, puis scannez. Ne le partagez pas.";
+    var ph = m.phone ? "225" + String(m.phone).replace(/\D/g, "").replace(/^225/, "") : "";
+    $("#inviteWa").href = "https://wa.me/" + ph + "?text=" + encodeURIComponent(lastMsg);
+    O.openModal("#inviteModal");
+  }
+  $("#inviteCopy").addEventListener("click", function () { copyText(lastMsg, "Message copié."); });
+
+  function renderEvLinks() {
+    var evs = myEvents().filter(function (e) { return e.status !== "CANCELLED" && !isEnded(e); }), box = $("#evLinksList");
+    box.innerHTML = evs.length ? evs.map(function (e) {
+      var l = A.eventLink(e.id), n = rawStaff().filter(function (s) { return (s.assignedEventIds || []).indexOf(e.id) >= 0 && (s.status || "ACTIVE") === "ACTIVE"; }).length;
+      return '<div class="evlink"><div class="evlink-info"><strong>' + esc(e.title) + '</strong><div class="tbl-sub">' + n + ' membre' + (n > 1 ? "s" : "") + ' affecté' + (n > 1 ? "s" : "") + '</div></div>' + linkBox(l) +
+        '<button type="button" class="renew-btn" data-lact="renew" data-id="' + esc(e.id) + '">Nouveau lien</button></div>';
+    }).join("") : '<span class="tbl-sub">Créez un événement pour obtenir son lien de scan.</span>';
+  }
+  $("#evLinksList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-lact]"); if (!b) return;
+    if (!confirm("Générer un nouveau lien ?\n\nL'ancien lien ne fonctionnera plus pour les nouvelles connexions. Les appareils déjà connectés restent actifs.")) return;
+    A.eventLink(b.dataset.id, true); toast("Nouveau lien généré."); renderEvLinks();
+  });
+
   staffForm.addEventListener("submit", async function (e) {
     e.preventDefault(); se("");
-    var f = { name: $("#stName").value, phone: $("#stPhone").value, email: $("#stEmail").value, password: $("#stPass").value };
+    var f = { name: $("#stName").value, phone: $("#stPhone").value };
     var ids = $all("#stEvents input:checked").map(function (i) { return i.value; }), role = $("#stRole").value;
-    if (!A.Validate.name(f.name)) return se(A.MSG.name, $("#stName"));
-    if (!A.Validate.phone(f.phone)) return se(A.MSG.phone, $("#stPhone"));
-    if (!A.Validate.email(f.email)) return se(A.MSG.email, $("#stEmail"));
+    if (String(f.name).trim().length < 2) return se("Indiquez le nom du membre (2 caractères minimum).", $("#stName"));
+    if (f.phone.trim() && !A.Validate.phone(f.phone)) return se(A.MSG.phone, $("#stPhone"));
     var btn = staffForm.querySelector("button[type=submit]"); btn.disabled = true;
     try {
       if (editingStaff) {
-        A.updateStaff(editingStaff.id, { name: f.name.trim().replace(/\s+/g, " "), phone: A.Validate.phoneClean(f.phone), staffRole: role, assignedEventIds: ids });
-        if (f.password) await A.resetStaffPassword(editingStaff.id, f.password);
+        A.updateStaff(editingStaff.id, { name: f.name.trim().replace(/\s+/g, " "), phone: f.phone.trim() ? A.Validate.phoneClean(f.phone) : "", staffRole: role, assignedEventIds: ids });
         toast("Membre mis à jour.");
+        O.closeModal(staffForm.querySelector("[data-close-modal]"));
       } else {
-        if (!A.Validate.password(f.password)) throw Object.assign(new Error(A.MSG.password), { field: "#stPass" });
-        var acc = await A.createStaff({ name: f.name, phone: f.phone, email: f.email, password: f.password, assignedEventIds: ids });
+        var acc = await A.createStaff({ name: f.name, phone: f.phone, assignedEventIds: ids });
         A.updateStaff(acc.id, { staffRole: role });
-        toast("Membre ajouté. Transmettez-lui son e-mail et son mot de passe provisoire.");
+        var code = await A.newStaffCode(acc.id);
+        O.closeModal(staffForm.querySelector("[data-close-modal]"));
+        showAccess({ name: acc.name, phone: acc.phone, assignedEventIds: ids }, code);
       }
-      O.closeModal(staffForm.querySelector("[data-close-modal]")); refreshAll();
+      refreshAll();
     } catch (err) { se(err.message, err.field ? $(err.field) : null); }
     btn.disabled = false;
   });
@@ -559,11 +676,15 @@
     $all(".stat-delta", pg).forEach(function (d) { d.style.display = "none"; });
     var body = $("tbody", pg), empty = $(".table-empty", pg);
     body.innerHTML = list.map(function (s) {
-      var on = (s.status || "ACTIVE") === "ACTIVE", names = (s.assignedEventIds || []).map(function (id) { return evs[id]; }).filter(Boolean);
-      return '<tr><td><strong>' + esc(s.name) + '</strong><div class="tbl-sub">' + esc(s.email) + ' · ' + esc(s.phone) + '</div></td><td>' + esc(s.staffRole || "Contrôle des billets") + '</td>' +
+      var on = (s.status || "ACTIVE") === "ACTIVE", names = (s.assignedEventIds || []).map(function (id) { return evs[id]; }).filter(Boolean), st;
+      if (!on) st = ["pill-gray", "Désactivé"];
+      else if (s.lastLoginAt) st = ["pill-green", "Connecté le " + new Date(s.lastLoginAt).toLocaleDateString("fr-FR") + " " + new Date(s.lastLoginAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })];
+      else st = ["pill-orange", "Pas encore connecté"];
+      return '<tr><td><strong>' + esc(s.name) + '</strong><div class="tbl-sub">' + esc(s.phone || "Pas de téléphone") + '</div></td><td>' + esc(s.staffRole || "Contrôle des billets") + '</td>' +
         '<td>' + (names.length ? names.map(esc).join(", ") : '<span class="tbl-sub">Aucun</span>') + '</td>' +
-        '<td><span class="pill ' + (on ? "pill-green" : "pill-gray") + '">' + (on ? "Actif" : "Désactivé") + '</span></td>' +
+        '<td><span class="pill ' + st[0] + '">' + st[1] + '</span></td>' +
         '<td><div class="row-actions"><button class="icon-btn" data-sact="edit" data-id="' + esc(s.id) + '">Modifier</button>' +
+        (on ? '<button class="icon-btn" data-sact="link" data-id="' + esc(s.id) + '">' + "Nouveau code" + '</button>' : "") +
         '<button class="icon-btn' + (on ? " danger" : "") + '" data-sact="toggle" data-id="' + esc(s.id) + '">' + (on ? "Désactiver" : "Réactiver") + '</button></div></td></tr>';
     }).join("");
     empty.style.display = list.length ? "none" : "block";
@@ -571,9 +692,13 @@
   $('.page[data-page="staff"] tbody').addEventListener("click", function (e) {
     var b = e.target.closest("[data-sact]"); if (!b) return;
     var s = rawStaff().find(function (x) { return x.id === b.dataset.id; }); if (!s) return;
-    if (b.dataset.sact === "edit") return openStaffForm({ id: s.id, name: s.name, phone: s.phone, email: s.email, staffRole: s.staffRole, assignedEventIds: s.assignedEventIds || [] });
+    if (b.dataset.sact === "edit") return openStaffForm({ id: s.id, name: s.name, phone: s.phone, staffRole: s.staffRole, assignedEventIds: s.assignedEventIds || [] });
+    if (b.dataset.sact === "link") {
+      if (!confirm("Générer un nouveau code pour " + s.name + " ?\n\nL'ancien code ne fonctionnera plus et ses appareils seront déconnectés.")) return;
+      A.newStaffCode(s.id).then(function (code) { showAccess(s, code); renderStaff(); }); return;
+    }
     var on = (s.status || "ACTIVE") === "ACTIVE";
-    if (on && !confirm("Désactiver " + s.name + " ? Il ne pourra plus se connecter à l'espace Staff.")) return;
+    if (on && !confirm("Désactiver " + s.name + " ? Son accès est coupé immédiatement.")) return;
     A.updateStaff(s.id, { status: on ? "DISABLED" : "ACTIVE" }); toast(on ? "Membre désactivé." : "Membre réactivé."); renderStaff();
   });
 
@@ -682,7 +807,101 @@
     wr(PK, rd(PK, []).filter(function (p) { return !(p.code === b.dataset.promo && p.eventId === b.dataset.ev && p.organizerId === me.id); })); toast("Code supprimé."); renderPromos();
   });
 
-  function refreshAll() { var c = compute(); renderPromos(); renderEvents(); renderStaff(); renderPayments(c); renderDashboard(c); renderNotifs(c); if ($("#paymentsAnalyses").style.display !== "none") window.__orgAnalyses(); }
+  /* ---------- Personnalisation des billets ---------- */
+  var TD = window.TicketDesign, dz = { evId: null, mode: "ALL", cur: "all", d: {}, dirty: false };
+  function dzEvent() { return myEvents().filter(function (e) { return e.id === dz.evId; })[0] || null; }
+  function dzDefaults(ev) { return TD.clean(TD.DEFAULT, ev.type || ""); }
+  function dzLoad(id) {
+    var ev = myEvents().filter(function (e) { return e.id === id; })[0]; dz.evId = ev ? ev.id : null; if (!ev) return;
+    var cfg = ev.ticketDesign, base = cfg && cfg.all ? TD.clean(cfg.all, ev.type) : dzDefaults(ev);
+    dz.mode = cfg && cfg.mode === "PER_TYPE" ? "PER_TYPE" : "ALL"; dz.d = { all: base };
+    ev.tickets.forEach(function (t) { dz.d[t.id] = cfg && cfg.byType && cfg.byType[t.id] ? TD.clean(cfg.byType[t.id], ev.type) : JSON.parse(JSON.stringify(base)); });
+    dz.cur = dz.mode === "PER_TYPE" && ev.tickets.length ? ev.tickets[0].id : "all"; dz.dirty = false;
+  }
+  function dzCur() { return dz.d[dz.cur] || dz.d.all; }
+  function dzSet(patch) { var d = dz.d[dz.cur]; Object.keys(patch).forEach(function (k) { d[k] = patch[k]; }); dz.d[dz.cur] = TD.clean(d, (dzEvent() || {}).type); dz.dirty = true; dzRender(); }
+  function dzRender() {
+    var ev = dzEvent(), sel = $("#dzEvent"), evs = myEvents();
+    sel.innerHTML = evs.length ? evs.map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === dz.evId ? " selected" : "") + ">" + esc(e.title) + "</option>"; }).join("") : '<option value="">Créez d\'abord un événement</option>';
+    $all("#dzSwatches,#dzPatterns,#dzTabs").forEach(function (n) { n.innerHTML = ""; });
+    var disabled = !ev; $all(".dz-controls input,.dz-controls button,#dzSave,#dzReset,#dzApplySold,#dzModeAll,#dzModePer").forEach(function (n) { n.disabled = disabled; });
+    if (!ev) { $("#dzPreview").innerHTML = '<p class="tbl-sub" style="text-align:center">Créez un événement pour personnaliser ses billets.</p>'; $("#dzSoldTxt").textContent = ""; return; }
+    var d = dzCur(), per = dz.mode === "PER_TYPE";
+    $("#dzModeAll").setAttribute("aria-pressed", String(!per)); $("#dzModePer").setAttribute("aria-pressed", String(per));
+    var tabs = $("#dzTabs"); tabs.hidden = !per;
+    if (per) tabs.innerHTML = ev.tickets.map(function (t) { return '<button type="button" data-t="' + esc(t.id) + '" aria-pressed="' + (t.id === dz.cur) + '"><i style="background:' + esc((dz.d[t.id] || d).color) + '"></i>' + esc(t.name) + "<span>" + esc(TD.money(t.price)) + "</span></button>"; }).join("");
+    $("#dzSwatches").innerHTML = TD.PALETTE.map(function (p) { return '<button type="button" data-c="' + p[1] + '" aria-label="' + esc(p[0]) + '" aria-pressed="' + (p[1] === d.color) + '" style="background:' + p[1] + '"></button>'; }).join("");
+    $("#dzColor").value = d.color;
+    var ICON = { vagues: '<path d="M2 8c6-6 10 6 18 0s12-6 18 0M2 18c6-6 10 6 18 0s12-6 18 0"/>', cercles: '<circle cx="14" cy="12" r="9"/><circle cx="26" cy="12" r="5"/>', rayures: '<path d="M8 22L18 2M18 22L28 2M28 22L38 2"/>', aucun: '<circle cx="20" cy="12" r="8"/><path d="M14 18l12-12"/>' };
+    var NAMES = { vagues: "Vagues", cercles: "Cercles", rayures: "Rayures", aucun: "Aucun" };
+    $("#dzPatterns").innerHTML = TD.PATTERNS.map(function (k) { return '<button type="button" data-p="' + k + '" aria-pressed="' + (k === d.pattern) + '"><svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="#2457d6" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + ICON[k] + "</svg>" + NAMES[k] + "</button>"; }).join("");
+    if (document.activeElement !== $("#dzLabel")) $("#dzLabel").value = d.label;
+    $("#dzPrice").checked = d.showPrice; $("#dzImgClear").hidden = !d.image; $("#dzImgName").textContent = d.image ? "Image ajoutée" : "";
+    var tt = per ? ev.tickets.filter(function (t) { return t.id === dz.cur; })[0] : ev.tickets[0];
+    $("#dzPrevTitle").textContent = per && tt ? "Aperçu · billet " + tt.name : "Aperçu";
+    $("#dzPreview").innerHTML = TD.html({ design: d, event: { title: ev.title, dateISO: ev.dateISO, time: ev.time, place: ev.place, organizer: (ev.organizer && ev.organizer.name) || "", type: ev.type },
+      ticket: { typeName: tt ? tt.name : "Billet", participant: "Nom du participant", number: "KEV-AAAAMMJJ-0001", price: tt ? tt.price : 0 } });
+    var sold = shared().tickets.filter(function (t) { return t.eventId === ev.id && t.status !== "REFUNDED"; }).length;
+    $("#dzSoldTxt").textContent = sold ? sold + " billet" + (sold > 1 ? "s" : "") + " déjà vendu" + (sold > 1 ? "s" : "") + "." : "Aucun billet vendu pour le moment.";
+    $("#dzApplySold").disabled = !sold;
+  }
+  function dzConfig(ev) {
+    var cfg = { mode: dz.mode, all: dz.d.all, byType: {} }, arch = Object.assign({}, ev.designArchive || {});
+    ev.tickets.forEach(function (t) { var d = dz.mode === "PER_TYPE" ? dz.d[t.id] : dz.d.all; cfg.byType[t.id] = d; arch[TD.idOf(TD.clean(d, ev.type))] = TD.clean(d, ev.type); });
+    arch[TD.idOf(TD.clean(dz.d.all, ev.type))] = TD.clean(dz.d.all, ev.type);
+    return { cfg: cfg, arch: arch };
+  }
+  function dzSave(quiet) {
+    var ev = dzEvent(); if (!ev) return false;
+    var r = dzConfig(ev), all = rd(EK, []), i = all.findIndex(function (e) { return e.id === ev.id; }); if (i < 0) return false;
+    all[i].ticketDesign = r.cfg; all[i].designArchive = r.arch; all[i].updatedAt = new Date().toISOString();
+    if (!wr(EK, all)) { toast("Enregistrement impossible : stockage du navigateur plein (image trop lourde ?)."); return false; }
+    dz.dirty = false; if (!quiet) toast("Design des billets enregistré."); return true;
+  }
+  $("#dzEvent").addEventListener("change", function () { if (dz.dirty && !confirm("Abandonner les modifications non enregistrées ?")) { this.value = dz.evId; return; } dzLoad(this.value); dzRender(); });
+  $("#dzModeAll").addEventListener("click", function () { dz.mode = "ALL"; dz.cur = "all"; dz.dirty = true; dzRender(); });
+  $("#dzModePer").addEventListener("click", function () { var ev = dzEvent(); if (!ev) return; dz.mode = "PER_TYPE"; dz.cur = ev.tickets[0].id; dz.dirty = true; dzRender(); });
+  $("#dzTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (b) { dz.cur = b.dataset.t; dzRender(); } });
+  $("#dzSwatches").addEventListener("click", function (e) { var b = e.target.closest("[data-c]"); if (b) { $("#dzColorHint").hidden = true; dzSet({ color: b.dataset.c }); } });
+  $("#dzPatterns").addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (b) dzSet({ pattern: b.dataset.p }); });
+  $("#dzColor").addEventListener("input", function () { var v = this.value, fixed = TD.readable(v); $("#dzColorHint").hidden = fixed === v; dzSet({ color: v }); });
+  $("#dzLabel").addEventListener("input", function () { dzSet({ label: this.value }); });
+  $("#dzPrice").addEventListener("change", function () { dzSet({ showPrice: this.checked }); });
+  $("#dzImgClear").addEventListener("click", function () { dzSet({ image: null }); });
+  $("#dzImg").addEventListener("change", function () {
+    var f = this.files && this.files[0], inp = this; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { toast("Image : formats acceptés JPEG, PNG ou WebP."); inp.value = ""; return; }
+    var rdr = new FileReader();
+    rdr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 700 / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); dzSet({ image: c.toDataURL("image/jpeg", 0.6) }); inp.value = "";
+      };
+      img.onerror = function () { toast("Image illisible."); }; img.src = rdr.result;
+    };
+    rdr.readAsDataURL(f);
+  });
+  $("#dzSave").addEventListener("click", function () { dzSave(false); });
+  $("#dzReset").addEventListener("click", function () {
+    var ev = dzEvent(); if (!ev || !confirm("Rétablir le design KiffEvent par défaut pour cet événement ?\nLes billets déjà vendus ne changent pas.")) return;
+    dz.mode = "ALL"; dz.d = { all: dzDefaults(ev) }; ev.tickets.forEach(function (t) { dz.d[t.id] = JSON.parse(JSON.stringify(dz.d.all)); }); dz.cur = "all"; dzSave(true); toast("Design par défaut rétabli."); dzRender();
+  });
+  $("#dzApplySold").addEventListener("click", function () {
+    var ev = dzEvent(); if (!ev) return;
+    var n = shared().tickets.filter(function (t) { return t.eventId === ev.id && t.status !== "REFUNDED"; }).length;
+    if (!confirm("Appliquer ce design aux " + n + " billet(s) déjà vendu(s) ?\nLes participants verront le nouveau design dans « Mes billets ».")) return;
+    if (!dzSave(true)) return;
+    var fresh = myEvents().filter(function (e) { return e.id === ev.id; })[0], sh = shared(), cnt = 0;
+    sh.tickets.forEach(function (t) { if (t.eventId === ev.id && t.status !== "REFUNDED") { t.designId = TD.idOf(TD.pick(fresh, TD.typeIdByName(fresh, t.ticketType))); cnt++; } });
+    wr(SK, sh); toast("Design appliqué à " + cnt + " billet(s).");
+  });
+  document.addEventListener("click", function (e) {      // « Personnaliser les billets » depuis la page Événements : pré-sélectionne l'événement
+    if (e.target.closest("#goDesign")) { if (!dz.evId || !dzEvent()) { var f = myEvents()[0]; if (f) dzLoad(f.id); } dzRender(); }
+  });
+  function renderDesign() { if (!dz.evId || !dzEvent()) { var f = myEvents()[0]; if (f) dzLoad(f.id); else dz.evId = null; } if (!dz.dirty) dzRender(); }
+
+  function refreshAll() { var c = compute(); renderDesign(); renderPromos(); renderEvents(); renderStaff(); renderEvLinks(); renderPayments(c); renderDashboard(c); renderNotifs(c); if ($("#paymentsAnalyses").style.display !== "none") window.__orgAnalyses(); }
   refreshAll();
   window.addEventListener("storage", refreshAll);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshAll(); });

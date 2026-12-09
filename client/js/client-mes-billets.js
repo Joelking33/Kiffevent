@@ -19,7 +19,7 @@
     if (!shown.length) { U.state.empty(list, "search", "Aucun billet dans cette catégorie", "", ""); return; }
     list.innerHTML = '<div class="mb-list">' + shown.map(t => {
       const v = view(t), ev = t.event;
-      return '<article class="mb-card"><div class="mb-img" style="' + (ev && ev.image ? "background-image:url('" + esc(ev.image) + "')" : "") + '" aria-hidden="true"></div><div class="mb-body">' +
+      return '<article class="mb-card"' + (t.design ? ' style="border-left:5px solid ' + esc(t.design.color) + '"' : "") + '><div class="mb-img" style="' + (ev && ev.image ? "background-image:url('" + esc(ev.image) + "')" : "") + '" aria-hidden="true"></div><div class="mb-body">' +
         '<div class="mb-top"><h2>' + esc(t.eventTitle) + '</h2><span class="mb-badge ' + v.key + '">' + esc(v.label) + "</span></div>" +
         (ev ? '<div class="mb-meta">' + U.icon("calendar") + "<span>" + esc(KIFF.shortDate(ev)) + " • " + esc(ev.time) + "</span></div>" +
           '<div class="mb-meta">' + U.icon("pin") + "<span>" + esc(ev.place) + "</span></div>" : "") +
@@ -63,11 +63,18 @@
     });
   }
 
+  function ticketHtml(t) {
+    const ev = t.event || {};
+    return TicketDesign.html({ design: t.design, status: t.status,
+      event: { title: t.eventTitle, dateISO: ev.dateISO, time: ev.time, place: ev.place, organizer: ev.organizer && ev.organizer.name, type: ev.type },
+      ticket: { typeName: t.ticketType, participant: t.participantName, number: t.number, price: t.price }, qr: U.qrSvg(t.number, 200) });
+  }
   function openQR(number) {
     const t = tickets.find(x => x.number === number); if (!t) return;
-    const d = U.openDialog('<div class="mb-dialog"><h2>' + esc(t.eventTitle) + '</h2><p class="mb-sub">' + esc(t.ticketType) + " — " + esc(t.participantName) + '</p><div class="mb-qr"><canvas id="mbCanvas" role="img" aria-label="QR code du billet ' + esc(t.number) + '"></canvas></div><strong class="mb-num">' + esc(t.number) + '</strong><button class="u-btn ghost" type="button" id="mbDl">' + U.icon("download") + "Télécharger le QR code</button></div>");
-    const cv = d.el.querySelector("#mbCanvas"); U.qrCanvas(cv, t.number, 260);
-    d.el.querySelector("#mbDl").addEventListener("click", () => { const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = t.number + ".png"; document.body.appendChild(a); a.click(); a.remove(); });
+    const d = U.openDialog('<div class="mb-dialog mb-ticket"><h2>Mon billet</h2>' + ticketHtml(t) + '<div class="mb-tk-actions"><button class="u-btn" type="button" id="mbPrint">' + U.icon("download") + 'Enregistrer en PDF / imprimer</button><button class="u-btn ghost" type="button" id="mbDl">' + U.icon("qr") + "Télécharger le QR code (PNG)</button></div></div>");
+    d.el.classList.add("u-dialog-wide");
+    d.el.querySelector("#mbPrint").addEventListener("click", () => { document.body.classList.add("print-ticket"); window.print(); setTimeout(() => document.body.classList.remove("print-ticket"), 500); });
+    d.el.querySelector("#mbDl").addEventListener("click", () => { const cv = document.createElement("canvas"); U.qrCanvas(cv, t.number, 520); const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = t.number + ".png"; document.body.appendChild(a); a.click(); a.remove(); });
   }
 
   async function load() {

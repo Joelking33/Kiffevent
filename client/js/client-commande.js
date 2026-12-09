@@ -482,20 +482,19 @@
     $("#dlTickets").addEventListener("click", () => {
       const w = window.open("", "_blank");
       if (!w) { window.showToast("Autorisez les fenêtres pop-up pour télécharger vos billets."); return; }
-      const rows = o.tickets.map(t => `
-        <div class="pt">
-          <div class="pt-info"><b>${esc((t.name || "").toUpperCase())}</b><p>${esc(t.desc || "")}</p><span>${esc(t.number)} — Commande ${esc(o.orderNumber)}</span></div>
-          <div class="pt-qr">${qrSvg(t.number, 110)}</div>
-        </div>`).join("");
+      const kev = KIFF.byId(o.eventId) || {};
+      const rows = o.tickets.map(t => '<div class="pt">' + TicketDesign.html({
+        design: TicketDesign.forTicket(kev, t.designId, TicketDesign.typeIdByName(kev, t.name)),
+        event: { title: o.title, dateISO: kev.dateISO, dateLabel: o.dateLabel, time: o.time, place: o.place, organizer: kev.organizer && kev.organizer.name, type: kev.type },
+        ticket: { typeName: t.name, participant: t.participantName, number: t.number, price: t.price }, qr: qrSvg(t.number, 200) }) + "</div>").join("");
+      const css = new URL("css/base-client.css", location.href).href;
       w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Billets — ${esc(o.title)}</title>
+        <link rel="stylesheet" href="${css}">
         <style>
-          body{font-family:Arial,Helvetica,sans-serif;color:#101326;margin:24px}
+          body{font-family:Arial,Helvetica,sans-serif;color:#101326;margin:24px;background:#fff}
           h1{font-size:18px;margin:0 0 4px}
           .meta{color:#666;font-size:12px;margin-bottom:22px}
-          .pt{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid #ddd;border-radius:10px;padding:14px 16px;margin-bottom:14px;page-break-inside:avoid}
-          .pt-info b{display:block;font-size:13px;letter-spacing:.04em}
-          .pt-info p{margin:4px 0;color:#444;font-size:12px}
-          .pt-info span{color:#888;font-size:11px}
+          .pt{margin-bottom:22px;page-break-inside:avoid}
           @media print{ body{margin:10px} }
         </style></head><body>
         <h1>${esc(o.title)}</h1>

@@ -10,10 +10,10 @@
 <table><thead><tr><th>Espace</th><th>E-mail</th><th>Mot de passe</th><th>Lien</th></tr></thead><tbody>
 <tr><td>Admin</td><td>admin@test.ci</td><td><code>Admin1234</code></td><td><a href="../admin/connexion.html">admin</a></td></tr>
 <tr><td>Organisateur</td><td>org@test.ci</td><td><code>Orga1234</code></td><td><a href="../organisateur/connexion.html">organisateur</a></td></tr>
-<tr><td>Staff</td><td>staff@test.ci</td><td><code>Staff1234</code></td><td><a href="../staff/connexion.html">staff</a></td></tr>
+<tr><td>Staff</td><td colspan="2">Lien de l'événement + identifiant : <code id="staffCode">—</code></td><td><a id="staffLink" href="#">lien staff</a></td></tr>
 <tr><td>Client</td><td>client@test.ci</td><td><code>Client1234</code></td><td><a href="../client/connexion.html">client</a></td></tr>
 </tbody></table>
-<p>Événement créé et déjà validé : « Soirée de test » (dans 10 jours), billets Standard 5 000 FCFA et VIP 15 000 FCFA, code promo <code>TEST10</code> (−10 %). Le Staff est affecté à cet événement.</p>
+<p>Événement créé et déjà validé : « Soirée de test » (dans 10 jours), billets Standard 5 000 FCFA et VIP 15 000 FCFA, code promo <code>TEST10</code> (−10 %). Le Staff de test est affecté à cet événement : ouvrez son lien une seule fois sur l'appareil qui scannera (recliquer sur « Créer… » génère un nouveau lien).</p>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
@@ -32,12 +32,17 @@
     }
     await add("Atest", "Admin Test", "admin@test.ci", "0100000001", "Admin1234", { role: "ADMIN" });
     await add("Otest", "Organisateur Test", "org@test.ci", "0100000002", "Orga1234", { role: "ORGANIZER", company: "Organisation Test", isVerified: false });
-    await add("Stest", "Staff Test", "staff@test.ci", "0100000003", "Staff1234", { role: "STAFF", organizerId: "Otest", assignedEventIds: ["soiree-de-test"], status: "ACTIVE", staffRole: "Contrôle des billets" });
+    if (!acc.some(function (a) { return a.id === "Stest"; })) { acc.push({ id: "Stest", name: "Staff Test", email: "", phone: "0100000003", role: "STAFF", organizerId: "Otest", assignedEventIds: ["soiree-de-test"], status: "ACTIVE", staffRole: "Contrôle des billets", sv: 0, createdAt: new Date().toISOString() }); made++; }
+    var st = acc.find(function (a) { return a.id === "Stest"; });          // identifiant de test régénéré à chaque clic
+    var raw = "TEST" + Math.random().toString(36).replace(/[^a-z0-9]/g, "").toUpperCase().replace(/[01OIL]/g, "7").slice(0, 4).padEnd(4, "7"); st.salt = Math.random().toString(36).slice(2, 10); st.passHash = await hash(raw, st.salt); st.sv = (st.sv || 0) + 1;
+    var links = JSON.parse(localStorage.getItem("kiffevent:staffLinks") || "[]"), lk = links.find(function (x) { return x.eventId === "soiree-de-test" && x.active; });
+    if (!lk) { lk = { token: "testevent" + Date.now().toString(16), eventId: "soiree-de-test", organizerId: "Otest", active: true, createdAt: new Date().toISOString() }; links.push(lk); localStorage.setItem("kiffevent:staffLinks", JSON.stringify(links)); }
+    var link = new URL("../staff/acces.html?e=" + lk.token, location.href).href, code = raw.slice(0, 4) + "-" + raw.slice(4); localStorage.setItem("kiffevent:testStaffLink", link);
     await add("Ctest", "Client Test", "client@test.ci", "0100000004", "Client1234", {});
     localStorage.setItem("kiffevent:accounts", JSON.stringify(acc));
     var sh = JSON.parse(localStorage.getItem("kiffevent_admin_state_v2") || "{}"); sh.users = sh.users || [];
     var d = new Date(), reg = p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear();
-    [["Admin Test", "admin@test.ci", "Admin"], ["Organisateur Test", "org@test.ci", "Organisateur"], ["Staff Test", "staff@test.ci", "Staff"], ["Client Test", "client@test.ci", "Client"]].forEach(function (u) {
+    [["Admin Test", "admin@test.ci", "Admin"], ["Organisateur Test", "org@test.ci", "Organisateur"], ["Client Test", "client@test.ci", "Client"]].forEach(function (u) {
       if (!sh.users.some(function (x) { return x.email === u[1]; })) sh.users.push({ id: "U" + u[1], name: u[0], email: u[1], phone: "", type: u[2], status: "Actif", organization: u[2] === "Organisateur" ? "Organisation Test" : "", registered: reg, iso: d.toISOString() });
     });
     localStorage.setItem("kiffevent_admin_state_v2", JSON.stringify(sh));
@@ -53,6 +58,7 @@
     }
     var pr = JSON.parse(localStorage.getItem("kiffevent:promoCodes") || "[]");
     if (!pr.some(function (x) { return x.code === "TEST10"; })) { pr.push({ code: "TEST10", pct: 10, eventId: "soiree-de-test", maxUses: null, uses: 0, expiresAt: null, organizerId: "Otest", createdAt: new Date().toISOString() }); localStorage.setItem("kiffevent:promoCodes", JSON.stringify(pr)); }
+    $("#staffLink").href = link; $("#staffLink").textContent = "ouvrir le lien de l'événement"; $("#staffCode").textContent = code;
     $("#msg").textContent = made ? "Comptes de test créés (" + made + "). Tu peux te connecter avec le tableau ci-dessous." : "Les comptes de test existent déjà.";
   };
   $("#wipe").onclick = function () {

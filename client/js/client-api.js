@@ -315,7 +315,7 @@
         const me = currentUser(); if (!me) throw fail("AUTH", "Connectez-vous pour voir vos billets.");
         return loadShared().tickets.filter(t => norm(t.ownerEmail) === me.email).map(t => {
           const ev = t.eventId ? KIFF.byId(t.eventId) : null;
-          return Object.assign({}, t, { event: ev ? decorate(ev) : null });
+          return Object.assign({}, t, { event: ev ? decorate(ev) : null, design: window.TicketDesign ? TicketDesign.forTicket(ev, t.designId, ev ? TicketDesign.typeIdByName(ev, t.ticketType) : null) : null });
         });
       });
     },
@@ -338,6 +338,7 @@
 
         let promoPct = 0, promo = null;
         if (promoCode) { promo = findPromo(promoCode, ev.id); promoPct = promo.pct / 100; }
+        const dsId = tt => window.TicketDesign ? TicketDesign.idOf(TicketDesign.pick(ev, tt.id)) : null;   // design figé à l'achat
         const sh = loadShared();
         // Stock : on lit le prix et le stock dans la fiche (jamais depuis le panier envoyé par la page)
         const resolved = lines.map(l => {
@@ -362,7 +363,7 @@
           for (let i = 0; i < qty; i++) {
             let num; do { num = "KEV-" + ymd + "-" + String(++seq).padStart(4, "0"); } while (sh.tickets.some(t => t.number === num));
             const price = Math.round(tt.price * (1 - promoPct));
-            const t = { number: num, eventTitle: ev.title, participantName: buyer.fullName.trim(), ticketType: tt.name, price, method: methodLabel, status: "VALID", date: p.date, time: p.time, iso: p.iso, usedAt: null, usedBy: null, ownerEmail: me.email, eventId: ev.id, orderNumber };
+            const t = { number: num, eventTitle: ev.title, participantName: buyer.fullName.trim(), ticketType: tt.name, price, method: methodLabel, status: "VALID", date: p.date, time: p.time, iso: p.iso, usedAt: null, usedBy: null, ownerEmail: me.email, eventId: ev.id, orderNumber, designId: dsId(tt) };
             sh.tickets.unshift(t); tickets.push(Object.assign({ name: tt.name, desc: tt.desc, num: ++n }, t));
             if (price > 0) sh.transactions.unshift({ ref: "#" + num, ticketNumber: num, eventTitle: ev.title, participantName: t.participantName, amount: price, method: methodLabel, status: "Réussi", date: p.date, time: p.time, iso: p.iso });
           }

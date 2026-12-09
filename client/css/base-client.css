@@ -254,3 +254,58 @@ body.no-scroll{overflow:hidden}
 .u-social{display:flex;align-items:center;justify-content:center;gap:10px}.u-social svg{flex-shrink:0}
 .u-google{display:flex;justify-content:center;min-height:44px}
 .u-opt{font-weight:400;color:#7a86a3;font-size:12.5px}
+
+/* TICKETCSS:BEGIN — billet KiffEvent (généré par gen3/build_ticket.py) */
+.tk-box{container-type:inline-size;width:100%;max-width:940px;margin:0 auto;padding:0 8px 8px 0;box-sizing:border-box}
+.tk{position:relative;display:flex;text-align:left;color:#fff;font-family:inherit;filter:drop-shadow(6px 6px 0 var(--tk-shade,#0d2a7a));-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tk-main{position:relative;flex:1 1 auto;min-width:0;min-height:310px;box-sizing:border-box;padding:26px 30px;display:flex;gap:24px;overflow:hidden;border-radius:18px 0 0 18px;background:linear-gradient(135deg,var(--tk-a),var(--tk-a2));
+  -webkit-mask:radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+  mask:radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+.tk-img{position:absolute;inset:0;background:center/cover no-repeat;opacity:.38;mix-blend-mode:luminosity}
+.tk-pat{position:absolute;pointer-events:none}
+svg.tk-pat{left:0;top:0;width:100%;height:100%;opacity:.16}
+.tk-c1{left:-70px;top:150px;width:260px;height:260px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}
+.tk-c2{left:-30px;top:190px;width:180px;height:180px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}
+.tk-c3{right:60px;top:-110px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.07)}
+.tk-stripes{inset:0;background:repeating-linear-gradient(120deg,rgba(255,255,255,.09) 0 22px,rgba(255,255,255,0) 22px 52px)}
+.tk-left{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.tk-label{align-self:flex-start;background:#fff;color:var(--tk-a2);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-title{margin:0;font-weight:800;font-size:clamp(28px,4.8cqw,44px);line-height:1.04;letter-spacing:-.01em;overflow-wrap:anywhere;color:#fff}
+.tk-org{margin:10px 0 0;font-size:13px;font-weight:600;opacity:.92}
+.tk-right{position:relative;flex:0 0 clamp(210px,29cqw,266px);min-width:0;padding-top:42px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.tk-info{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;line-height:1.35}
+.tk-info strong{font-size:14px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.tk-cells{display:flex;border:1.5px solid rgba(255,255,255,.75);border-radius:12px;padding:9px 4px}
+.tk-cells>div{flex:1 1 0;min-width:0;padding:0 10px}
+.tk-cells>div+div{flex:1.4 1 0;border-left:1.5px solid rgba(255,255,255,.5)}
+.tk-cells small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.88}
+.tk-cells b{display:block;margin-top:2px;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-price{position:absolute;right:20px;top:12px;width:76px;height:76px;border-radius:50%;background:var(--tk-badge);color:#2b1d00;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(8deg);box-shadow:0 3px 0 rgba(0,0,0,.18);text-align:center;line-height:1.05}
+.tk-price small{font-size:9.5px;font-weight:800;letter-spacing:.1em}
+.tk-price b{font-size:15px;font-weight:800;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-stub{position:relative;flex:0 0 250px;box-sizing:border-box;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;border-radius:0 18px 18px 0;background:var(--tk-stub);
+  -webkit-mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+  mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+.tk-stub:before{content:"";position:absolute;left:0;top:22px;bottom:22px;border-left:3px dotted rgba(255,255,255,.75)}
+.tk-qrcard{position:relative;width:100%;max-width:190px;background:#fff;color:#0f1c4d;border-radius:22px;padding:14px 14px 12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.tk-qrcard span{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.tk-qr{width:100%;aspect-ratio:1/1;line-height:0}.tk-qr svg{width:100%;height:100%;display:block}
+.tk-stub code{position:relative;font:700 12.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tk-off{filter:grayscale(.85) drop-shadow(6px 6px 0 #6b7280);opacity:.75}
+@container (max-width:759px){
+  .tk{flex-direction:column}
+  .tk-main{border-radius:18px 18px 0 0;flex-direction:column;min-height:0;padding:22px 22px 24px;
+    -webkit-mask:radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+    mask:radial-gradient(circle 15px at 0 100%,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+  .tk-left{gap:26px;padding-right:84px}
+  .tk-title{font-size:clamp(26px,7.4cqw,36px)}
+  .tk-right{flex:0 0 auto;padding-top:0}
+  .tk-price{right:16px;top:14px}
+  .tk-stub{flex:0 0 auto;border-radius:0 0 18px 18px;padding:24px 18px 20px;
+    -webkit-mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
+    mask:radial-gradient(circle 15px at 0 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px);mask-composite:intersect}
+  .tk-stub:before{left:22px;right:22px;top:0;bottom:auto;border-left:0;border-top:3px dotted rgba(255,255,255,.75)}
+  .tk-qrcard{max-width:230px}
+}
+@media print{.tk-box{max-width:none}.tk{filter:none}}
+/* TICKETCSS:END */

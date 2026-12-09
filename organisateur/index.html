@@ -377,6 +377,7 @@
                     d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3V9Z" />
                   <path d="M10 7v10" stroke-dasharray="2 2" />
                 </svg> Types de billets</h2>
+              <button type="button" class="btn" data-goto="design" id="goDesign">Personnaliser les billets</button>
             </div>
             <div class="ticket-types" id="ticketTypesGrid">
             </div>
@@ -411,6 +412,50 @@
           </div>
         </section>
 
+        <!-- ===================== PAGE — PERSONNALISER LES BILLETS ===================== -->
+        <section class="page" data-page="design">
+          <div class="page-head">
+            <div>
+              <h1>Personnaliser les billets</h1>
+              <p>Ce que vos participants reçoivent : dans « Mes billets », en PDF et à l'impression.</p>
+            </div>
+            <div class="dz-head-actions">
+              <button type="button" class="btn" id="dzReset">Rétablir le design par défaut</button>
+              <button type="button" class="btn btn-primary" id="dzSave">Enregistrer</button>
+            </div>
+          </div>
+          <div class="panel dz-top">
+            <div class="form-field dz-event"><label for="dzEvent">Événement</label><select id="dzEvent"></select></div>
+            <div class="dz-mode" role="group" aria-label="Portée du design">
+              <button type="button" id="dzModeAll" aria-pressed="true">Même design pour tous</button>
+              <button type="button" id="dzModePer" aria-pressed="false">Un design par type de billet</button>
+            </div>
+          </div>
+          <div class="dz-tabs" id="dzTabs" hidden></div>
+          <div class="dz-grid">
+            <div class="panel dz-controls">
+              <div class="dz-group"><h3>Couleur du billet</h3>
+                <div class="dz-swatches" id="dzSwatches"></div>
+                <div class="dz-row"><label for="dzColor">Couleur personnalisée</label><input type="color" id="dzColor" value="#2457d6"><span class="dz-hint" id="dzColorHint" hidden>Couleur assombrie pour garder le texte lisible.</span></div>
+              </div>
+              <div class="dz-group"><h3>Motif</h3><div class="dz-patterns" id="dzPatterns"></div></div>
+              <div class="dz-group"><label for="dzLabel"><h3>Texte de l'étiquette</h3></label><input type="text" id="dzLabel" maxlength="28" placeholder="Ex : Concert, VIP, Gala…"></div>
+              <div class="dz-group dz-row-between"><label for="dzPrice"><h3>Afficher le prix sur le billet</h3></label><input type="checkbox" id="dzPrice" checked></div>
+              <div class="dz-group"><h3>Image de fond <span class="dz-opt">(facultatif)</span></h3>
+                <div class="dz-img"><label class="btn" for="dzImg">Ajouter une image</label><input type="file" id="dzImg" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn" id="dzImgClear" hidden>Retirer</button><span class="dz-hint" id="dzImgName"></span></div>
+              </div>
+            </div>
+            <div class="dz-side">
+              <div class="panel"><div class="dz-prev-head"><h3 id="dzPrevTitle">Aperçu</h3><span class="dz-live">Mise à jour en direct</span></div><div class="dz-preview" id="dzPreview"></div></div>
+              <div class="panel dz-notes">
+                <p>Le nom du participant, le QR code et le numéro sont ajoutés automatiquement. Le scan à l'entrée ne change pas, quel que soit le design.</p>
+                <p>Les billets déjà vendus gardent le design avec lequel ils ont été émis.</p>
+                <div class="dz-sold"><span id="dzSoldTxt"></span><button type="button" class="btn" id="dzApplySold">Appliquer aux billets déjà vendus</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- ===================== PAGE 3 — GESTION DU STAFF ===================== -->
         <section class="page" data-page="staff">
           <div class="page-head">
@@ -419,6 +464,12 @@
               <p>Gérez les membres de votre équipe.</p>
             </div>
             <button class="btn btn-primary" id="openAddStaff">+ Ajouter un membre</button>
+          </div>
+
+          <div class="panel" id="evLinksPanel">
+            <h3 style="margin:0 0 4px">Lien de scan par événement</h3>
+            <p class="org-modal-note" style="margin:0 0 10px">Un seul lien par événement, à partager à toute l'équipe (groupe WhatsApp). Chaque membre y entre son identifiant personnel. Plusieurs personnes peuvent scanner en même temps, à des portes différentes.</p>
+            <div id="evLinksList"></div>
           </div>
 
           <div class="stats-grid">
@@ -721,16 +772,12 @@
   <div class="modal-overlay" id="addStaffModal">
     <div class="modal">
       <h3>Ajouter un membre</h3>
-      <div class="sub">Le membre se connecte à l'espace Staff avec l'e-mail et le mot de passe que vous définissez ici.</div>
+      <div class="sub">Un lien d'accès personnel est généré : le membre l'ouvre sur son téléphone et peut scanner tout de suite, sans mot de passe.</div>
       <form id="addStaffForm" novalidate>
         <div class="form-error" id="staffFormError" role="alert" hidden></div>
         <div class="form-grid-2">
-          <div class="form-field"><label for="stName">Nom et prénom</label><input type="text" id="stName" name="name" placeholder="Ex : N'Guessan Aya"></div>
-          <div class="form-field"><label for="stPhone">Numéro de téléphone</label><input type="tel" id="stPhone" name="phone" placeholder="07 00 00 00 00"></div>
-        </div>
-        <div class="form-grid-2">
-          <div class="form-field"><label for="stEmail">Email (identifiant de connexion)</label><input type="email" id="stEmail" name="email" placeholder="exemple@mail.com"></div>
-          <div class="form-field"><label for="stPass">Mot de passe provisoire</label><input type="text" id="stPass" name="password" autocomplete="off" placeholder="8 caractères, lettre + chiffre"></div>
+          <div class="form-field"><label for="stName">Nom <span class="opt">(prénom facultatif)</span></label><input type="text" id="stName" name="name" placeholder="Ex : Aya ou Aya N'Guessan"></div>
+          <div class="form-field"><label for="stPhone">Téléphone <span class="opt">(facultatif)</span></label><input type="tel" id="stPhone" name="phone" placeholder="07 00 00 00 00"></div>
         </div>
         <div class="form-field"><label for="stRole">Rôle</label>
           <select id="stRole" name="staffRole"><option>Contrôle des billets</option><option>Responsable accueil</option><option>Communication</option><option>Logistique</option><option>Technique</option></select></div>
@@ -738,9 +785,23 @@
           <div id="stEvents" class="check-list"></div></div>
         <div class="modal-actions">
           <button type="button" class="btn" data-close-modal>Annuler</button>
-          <button type="submit" class="btn btn-primary">Ajouter</button>
+          <button type="submit" class="btn btn-primary">Ajouter et générer le lien</button>
         </div>
       </form>
+    </div>
+  </div>
+  <div class="modal-overlay" id="inviteModal">
+    <div class="modal">
+      <h3 id="inviteTitle">Accès du membre</h3>
+      <div class="sub" id="inviteSub"></div>
+      <div class="access-code"><small>Identifiant personnel · affiché une seule fois</small><output id="inviteCode"></output><button type="button" class="btn btn-primary" id="inviteCopyCode">Copier l'identifiant</button></div>
+      <div class="form-field"><label>Lien de l'événement (commun à l'équipe)</label><div id="inviteLinks"></div></div>
+      <p class="org-modal-note">Le lien est commun à toute l'équipe de l'événement ; l'identifiant est propre à chaque personne. Identifiant perdu ou téléphone volé : générez un nouveau code, l'ancien appareil est déconnecté.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="inviteCopy">Copier le message complet</button>
+        <a class="btn" id="inviteWa" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
+        <button type="button" class="btn btn-primary" data-close-modal>Terminé</button>
+      </div>
     </div>
   </div>
   <div class="toast" id="toast"></div>

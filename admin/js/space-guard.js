@@ -3,6 +3,7 @@
   "use strict";
   var A = window.SpaceAuth; if (!A) return;
   var me = A.guard("connexion.html"); if (!me) return;
+if (A.role === "STAFF" && !A.refresh()) { location.replace("connexion.html"); return; }      // lien révoqué ou compte désactivé
   var LABEL = { ADMIN: "Administrateur", STAFF: "Contrôleur", ORGANIZER: "Organisateur" }[A.role];
 
   function initials(n) { return String(n || "?").split(/\s+/).slice(0, 2).map(function (x) { return x[0]; }).join("").toUpperCase(); }
