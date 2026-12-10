@@ -6,7 +6,7 @@
   if (window.TicketDesign) return;
   var PALETTE = [["Bleu", "#2457d6"], ["Bleu nuit", "#14296b"], ["Vert", "#0b7a52"], ["Violet", "#6d3fd1"], ["Rose", "#c2255c"], ["Orange", "#c2570c"], ["Noir", "#1b1b24"]];
   var PATTERNS = ["vagues", "cercles", "rayures", "aucun"];
-  var DEFAULT = { color: "#2457d6", pattern: "vagues", label: "", showPrice: true, image: null };
+  var DEFAULT = { color: "#2457d6", pattern: "vagues", label: "", showPrice: true, image: null, imageTint: "none", stubMode: "color", stubImage: null };
   var IMG_RE = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -18,18 +18,25 @@
   function okColor(h) { return typeof h === "string" && /^#[0-9a-f]{6}$/i.test(h); }
   function readable(h) { var n = 0; while (contrastWhite(h) < 4.5 && n++ < 20) h = darken(h, .08); return h; }
 
+  var TINTS = ["none", "dark", "color"], STUBS = ["photo", "color", "image2"];
+  function okImg(v) { return typeof v === "string" && v.length < 450000 && IMG_RE.test(v) ? v : null; }
   function clean(d, fallbackLabel) {
     d = d || {};
-    var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color;
+    var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color, img = okImg(d.image), img2 = okImg(d.stubImage);
+    var legacy = img && d.imageTint === undefined;                 // anciens billets : photo teintée + talon couleur
+    var tint = TINTS.indexOf(d.imageTint) >= 0 ? d.imageTint : (legacy ? "color" : "none");
+    var sm = STUBS.indexOf(d.stubMode) >= 0 ? d.stubMode : (legacy ? "color" : "photo");
+    if (sm === "image2" && !img2) sm = img ? "photo" : "color";
+    if (sm === "photo" && !img) sm = "color";
     return {
       color: readable(c), pattern: PATTERNS.indexOf(d.pattern) >= 0 ? d.pattern : DEFAULT.pattern,
       label: String(d.label == null ? (fallbackLabel || "") : d.label).replace(/\s+/g, " ").trim().slice(0, 28),
-      showPrice: d.showPrice !== false, image: typeof d.image === "string" && d.image.length < 450000 && IMG_RE.test(d.image) ? d.image : null
+      showPrice: d.showPrice !== false, image: img, imageTint: tint, stubMode: sm, stubImage: img2
     };
   }
   function theme(d) { var a = d.color; return { a: a, a2: darken(a, .14), stub: darken(a, .3), shade: darken(a, .5), badge: lum(a) < .04 ? "#f5b82e" : "#ffc933" }; }
   function idOf(d) {
-    var s = [d.color, d.pattern, d.label, d.showPrice ? 1 : 0, d.image ? d.image.length + d.image.slice(-24) : ""].join("|"), h = 5381;
+    var s = [d.color, d.pattern, d.label, d.showPrice ? 1 : 0, d.image ? d.image.length + d.image.slice(-24) : "", d.imageTint, d.stubMode, d.stubImage ? d.stubImage.length + d.stubImage.slice(-24) : ""].join("|"), h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return "d" + (h >>> 0).toString(36);
   }
@@ -68,13 +75,15 @@
     var d = clean(o.design, o.event && o.event.type), t = theme(d), ev = o.event || {}, tk = o.ticket || {};
     var vars = "--tk-a:" + t.a + ";--tk-a2:" + t.a2 + ";--tk-stub:" + t.stub + ";--tk-shade:" + t.shade + ";--tk-badge:" + t.badge;
     var label = d.label || ev.type || "Billet", dl = ev.dateLabel || dateLabel(ev.dateISO);
-    return '<div class="tk-box"><div class="tk' + (o.status && o.status !== "VALID" ? " tk-off" : "") + '" style="' + vars + '">' +
-      '<div class="tk-main">' + (d.image ? '<span class="tk-img" style="background-image:url(' + d.image + ')" aria-hidden="true"></span>' : "") + (PAT[d.pattern] || "") +
+    var stubImg = d.stubMode === "photo" ? d.image : d.stubMode === "image2" ? d.stubImage : null, tcls = " tint-" + d.imageTint;
+    function layers(img) { return img ? '<span class="tk-img" style="background-image:url(' + img + ')" aria-hidden="true"></span>' + (d.imageTint === "dark" ? '<span class="tk-veil" aria-hidden="true"></span>' : "") : ""; }
+    return '<div class="tk-box"><div class="tk' + (o.status && o.status !== "VALID" ? " tk-off" : "") + (d.image && d.imageTint !== "color" ? " tk-photo" : "") + '" style="' + vars + '">' +
+      '<div class="tk-main' + (d.image ? tcls : "") + '">' + layers(d.image) + (PAT[d.pattern] || "") +
       '<div class="tk-left"><span class="tk-label">' + esc(label) + '</span><div><h3 class="tk-title">' + esc(ev.title || "Événement") + '</h3>' + (ev.organizer ? '<p class="tk-org">' + esc(ev.organizer) + '</p>' : "") + '</div></div>' +
       '<div class="tk-right"><div class="tk-info"><strong>' + esc(dl) + '</strong>' + (ev.place ? '<span>' + esc(ev.place) + '</span>' : "") + (ev.time ? '<span>Début : ' + esc(ev.time) + '</span>' : "") + '</div>' +
       '<div class="tk-cells"><div><small>Billet</small><b>' + esc(tk.typeName || "") + '</b></div><div><small>Participant</small><b>' + esc(tk.participant || "") + '</b></div></div></div>' +
       (d.showPrice ? '<div class="tk-price"><small>PRIX</small><b>' + esc(money(tk.price)) + '</b></div>' : "") + '</div>' +
-      '<div class="tk-stub"><div class="tk-qrcard"><div class="tk-qr">' + (o.qr || sampleQr()) + '</div><span>Entrée · 1 personne</span></div><code>' + esc(tk.number || "KEV-AAAAMMJJ-0000") + '</code></div>' +
+      '<div class="tk-stub' + (stubImg ? tcls : "") + '">' + layers(stubImg) + '<div class="tk-qrcard"><div class="tk-qr">' + (o.qr || sampleQr()) + '</div><span>Entrée · 1 personne</span></div><code>' + esc(tk.number || "KEV-AAAAMMJJ-0000") + '</code></div>' +
       '</div></div>';
   }
 
@@ -837,6 +846,11 @@
     $("#dzPatterns").innerHTML = TD.PATTERNS.map(function (k) { return '<button type="button" data-p="' + k + '" aria-pressed="' + (k === d.pattern) + '"><svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="#2457d6" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + ICON[k] + "</svg>" + NAMES[k] + "</button>"; }).join("");
     if (document.activeElement !== $("#dzLabel")) $("#dzLabel").value = d.label;
     $("#dzPrice").checked = d.showPrice; $("#dzImgClear").hidden = !d.image; $("#dzImgName").textContent = d.image ? "Image ajoutée" : "";
+    $("#dzPhoto").hidden = !d.image;
+    $all("#dzTint button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === d.imageTint)); });
+    var sm = dz.pendingStub ? "image2" : d.stubMode;
+    $all("#dzStub button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === sm)); });
+    $("#dzStubImgRow").hidden = sm !== "image2"; $("#dzStubImgClear").hidden = !d.stubImage;
     var tt = per ? ev.tickets.filter(function (t) { return t.id === dz.cur; })[0] : ev.tickets[0];
     $("#dzPrevTitle").textContent = per && tt ? "Aperçu · billet " + tt.name : "Aperçu";
     $("#dzPreview").innerHTML = TD.html({ design: d, event: { title: ev.title, dateISO: ev.dateISO, time: ev.time, place: ev.place, organizer: (ev.organizer && ev.organizer.name) || "", type: ev.type },
@@ -867,21 +881,31 @@
   $("#dzColor").addEventListener("input", function () { var v = this.value, fixed = TD.readable(v); $("#dzColorHint").hidden = fixed === v; dzSet({ color: v }); });
   $("#dzLabel").addEventListener("input", function () { dzSet({ label: this.value }); });
   $("#dzPrice").addEventListener("change", function () { dzSet({ showPrice: this.checked }); });
-  $("#dzImgClear").addEventListener("click", function () { dzSet({ image: null }); });
-  $("#dzImg").addEventListener("change", function () {
-    var f = this.files && this.files[0], inp = this; if (!f) return;
+    function dzPickImage(inp, maxW, q, cb) {
+    var f = inp.files && inp.files[0]; if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { toast("Image : formats acceptés JPEG, PNG ou WebP."); inp.value = ""; return; }
     var rdr = new FileReader();
     rdr.onload = function () {
       var img = new Image();
       img.onload = function () {
-        var k = Math.min(1, 700 / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); dzSet({ image: c.toDataURL("image/jpeg", 0.6) }); inp.value = "";
+        var k = Math.min(1, maxW / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL("image/jpeg", q)); inp.value = "";
       };
       img.onerror = function () { toast("Image illisible."); }; img.src = rdr.result;
     };
     rdr.readAsDataURL(f);
+  }
+  // Nouvelle photo : par défaut la photo seule, sans couleur ni motif, et le talon QR reprend la photo
+  $("#dzImg").addEventListener("change", function () { dz.pendingStub = false; dzPickImage(this, 800, 0.62, function (u) { dzSet({ image: u, imageTint: "none", stubMode: "photo", pattern: "aucun" }); }); });
+  $("#dzImgClear").addEventListener("click", function () { dz.pendingStub = false; dzSet({ image: null, imageTint: "none", stubMode: "color" }); });
+  $("#dzTint").addEventListener("click", function (e) { var b = e.target.closest("[data-v]"); if (b) dzSet({ imageTint: b.dataset.v }); });
+  $("#dzStub").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-v]"); if (!b) return;
+    if (b.dataset.v === "image2" && !dzCur().stubImage) { dz.pendingStub = true; dzRender(); return; }
+    dz.pendingStub = false; dzSet({ stubMode: b.dataset.v });
   });
+  $("#dzStubImg").addEventListener("change", function () { dzPickImage(this, 500, 0.6, function (u) { dz.pendingStub = false; dzSet({ stubImage: u, stubMode: "image2" }); }); });
+  $("#dzStubImgClear").addEventListener("click", function () { dz.pendingStub = false; dzSet({ stubImage: null, stubMode: dzCur().image ? "photo" : "color" }); });
   $("#dzSave").addEventListener("click", function () { dzSave(false); });
   $("#dzReset").addEventListener("click", function () {
     var ev = dzEvent(); if (!ev || !confirm("Rétablir le design KiffEvent par défaut pour cet événement ?\nLes billets déjà vendus ne changent pas.")) return;

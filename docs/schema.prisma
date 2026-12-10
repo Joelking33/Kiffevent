@@ -286,6 +286,9 @@ model TicketDesign {
   label      String   @default("")         // max 28 caractères
   showPrice  Boolean  @default(true)
   imageUrl   String?                       // image de fond facultative (JPEG/PNG/WebP, 2 Mo max, stockée en objet)
+  imageTint  String   @default("none")   // none (photo seule) | dark | color
+  stubMode   String   @default("photo")  // photo | color | image2 (talon QR)
+  stubImageUrl String?                    // autre photo du talon (si stubMode = image2)
   createdAt  DateTime @default(now())
   typeUses   TicketType[] @relation("TypeDesign")
   tickets    Ticket[]

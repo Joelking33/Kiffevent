@@ -443,6 +443,13 @@
               <div class="dz-group dz-row-between"><label for="dzPrice"><h3>Afficher le prix sur le billet</h3></label><input type="checkbox" id="dzPrice" checked></div>
               <div class="dz-group"><h3>Image de fond <span class="dz-opt">(facultatif)</span></h3>
                 <div class="dz-img"><label class="btn" for="dzImg">Ajouter une image</label><input type="file" id="dzImg" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn" id="dzImgClear" hidden>Retirer</button><span class="dz-hint" id="dzImgName"></span></div>
+                <div class="dz-photo" id="dzPhoto" hidden>
+                  <h4>Couleur sur la photo</h4>
+                  <div class="dz-seg" id="dzTint" role="group" aria-label="Couleur sur la photo"><button type="button" data-v="none">Photo d'origine</button><button type="button" data-v="dark">Voile sombre</button><button type="button" data-v="color">Couleur du billet</button></div>
+                  <h4>Partie du QR code</h4>
+                  <div class="dz-seg" id="dzStub" role="group" aria-label="Fond de la partie du QR code"><button type="button" data-v="photo">Même photo</button><button type="button" data-v="color">Couleur</button><button type="button" data-v="image2">Autre photo</button></div>
+                  <div class="dz-img" id="dzStubImgRow" hidden><label class="btn" for="dzStubImg">Choisir la photo du QR code</label><input type="file" id="dzStubImg" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn" id="dzStubImgClear" hidden>Retirer</button></div>
+                </div>
               </div>
             </div>
             <div class="dz-side">

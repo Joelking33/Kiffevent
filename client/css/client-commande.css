@@ -320,3 +320,10 @@ body{background:#fff}
 .co-btn-outline{text-decoration:none}
 
 @media(max-width:900px){.co-nav{gap:14px}.co-nav .main-nav{display:none}.co-nav .co-actions{margin-left:auto}.co-profile-name{display:none}}
+
+/* Logos officiels des moyens de paiement (fichiers dans assets/payments/) */
+.co-pm-logo.co-pm-logo-img{display:flex;flex-direction:row;align-items:center;justify-content:center;width:88px;height:54px;padding:4px;box-sizing:border-box;background:#fff;border:1px solid #e3e6ee;color:inherit;gap:6px;overflow:hidden}
+.co-pm-logo-img.multi{width:112px;padding:4px 6px}
+.co-pm-img{display:block;width:100%;height:100%;object-fit:contain;flex:1 1 0;min-width:0}
+.co-pm-logo-img.multi .co-pm-img{width:50%}
+@media (max-width:640px){.co-pm-logo.co-pm-logo-img{width:68px;height:44px;padding:3px}.co-pm-logo-img.multi{width:88px}}

@@ -69,12 +69,31 @@
       event: { title: t.eventTitle, dateISO: ev.dateISO, time: ev.time, place: ev.place, organizer: ev.organizer && ev.organizer.name, type: ev.type },
       ticket: { typeName: t.ticketType, participant: t.participantName, number: t.number, price: t.price }, qr: U.qrSvg(t.number, 200) });
   }
+  /* Billet complet en PNG : le HTML du billet (styles inclus, images en data-URL) est rasterisé via un SVG foreignObject. */
+  async function ticketPng(el, number) {
+    if (!el) throw new Error("no ticket");
+    const W = 1000, scale = 2;
+    let css = "";
+    for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) css += r.cssText + "\n"; } catch (e) {} }
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-99999px;top:0;width:" + W + "px";
+    host.innerHTML = el.outerHTML; document.body.appendChild(host);
+    const h = Math.ceil(host.firstElementChild.getBoundingClientRect().height) + 24;
+    const markup = new XMLSerializer().serializeToString(host.firstElementChild); host.remove();
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;padding:6px 12px 18px 6px;box-sizing:border-box;background:#fff;font-family:Inter,system-ui,sans-serif"><style>' + css.replace(/</g, "\\3c ") + '</style>' + markup + '</div></foreignObject></svg>';
+    const img = new Image();
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    const cv = document.createElement("canvas"); cv.width = W * scale; cv.height = h * scale;
+    const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
+    const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "billet-" + number + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   function openQR(number) {
     const t = tickets.find(x => x.number === number); if (!t) return;
-    const d = U.openDialog('<div class="mb-dialog mb-ticket"><h2>Mon billet</h2>' + ticketHtml(t) + '<div class="mb-tk-actions"><button class="u-btn" type="button" id="mbPrint">' + U.icon("download") + 'Enregistrer en PDF / imprimer</button><button class="u-btn ghost" type="button" id="mbDl">' + U.icon("qr") + "Télécharger le QR code (PNG)</button></div></div>");
+    const d = U.openDialog('<div class="mb-dialog mb-ticket"><h2>Mon billet</h2>' + ticketHtml(t) + '<div class="mb-tk-actions"><button class="u-btn" type="button" id="mbPrint">' + U.icon("download") + 'Enregistrer en PDF / imprimer</button><button class="u-btn ghost" type="button" id="mbDl">' + U.icon("download") + "Télécharger le billet (PNG)</button></div></div>");
     d.el.classList.add("u-dialog-wide");
     d.el.querySelector("#mbPrint").addEventListener("click", () => { document.body.classList.add("print-ticket"); window.print(); setTimeout(() => document.body.classList.remove("print-ticket"), 500); });
-    d.el.querySelector("#mbDl").addEventListener("click", () => { const cv = document.createElement("canvas"); U.qrCanvas(cv, t.number, 520); const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = t.number + ".png"; document.body.appendChild(a); a.click(); a.remove(); });
+    d.el.querySelector("#mbDl").addEventListener("click", async ev => { const b = ev.currentTarget; b.disabled = true; try { await ticketPng(d.el.querySelector(".tk"), t.number); } catch (x) { U.toast("Téléchargement impossible, utilisez « Enregistrer en PDF »."); } b.disabled = false; });
   }
 
   async function load() {

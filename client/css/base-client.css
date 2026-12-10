@@ -262,6 +262,13 @@ body.no-scroll{overflow:hidden}
   -webkit-mask:radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);-webkit-mask-composite:source-in;
   mask:radial-gradient(circle 15px at 100% 0,#0000 14.5px,#000 15.5px),radial-gradient(circle 15px at 100% 100%,#0000 14.5px,#000 15.5px);mask-composite:intersect}
 .tk-img{position:absolute;inset:0;background:center/cover no-repeat;opacity:.38;mix-blend-mode:luminosity}
+.tk-main.tint-none,.tk-main.tint-dark,.tk-stub.tint-none,.tk-stub.tint-dark{background:#15151c}
+.tint-none>.tk-img,.tint-dark>.tk-img{opacity:1;mix-blend-mode:normal}
+.tk-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,.58))}
+.tk-photo .tk-left,.tk-photo .tk-right,.tk-photo .tk-stub code{text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.tk-photo .tk-cells{background:rgba(0,0,0,.3)}
+.tk-photo .tk-label{box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tk-stub>.tk-img{background-position:right center}
 .tk-pat{position:absolute;pointer-events:none}
 svg.tk-pat{left:0;top:0;width:100%;height:100%;opacity:.16}
 .tk-c1{left:-70px;top:150px;width:260px;height:260px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}

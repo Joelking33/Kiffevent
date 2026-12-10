@@ -253,11 +253,27 @@
   /* ==========================================================
      Étape 3 — Paiement
      ========================================================== */
-  function pmLogoHTML(m) {
+  /* Logos officiels : à déposer dans assets/payments/ (voir README de ce dossier). S'ils manquent, on affiche le repli (pastille + initiales). */
+  const PM_LOGOS = { wave: ["wave"], orange: ["orange-money"], moov: ["moov-money"], mtn: ["mtn-momo"], card: ["visa", "mastercard"], paypal: ["paypal"] };
+  function pmFallbackHTML(m) {
     if (m.kind === "wave") return `<span class="co-pm-logo" style="background:${m.color}">${ico("wave")}</span>`;
     if (m.kind === "card") return `<span class="co-pm-logo" style="background:${m.color}">${ico("card")}</span>`;
     return `<span class="co-pm-logo" style="background:${m.color};color:${m.textColor || "#fff"}">${esc(m.glyph)}</span>`;
   }
+  function pmLogoHTML(m) {
+    const files = PM_LOGOS[m.id];
+    if (!files) return pmFallbackHTML(m);
+    const imgs = files.map(f => `<img class="co-pm-img" src="../assets/payments/${f}.svg" data-alt="../assets/payments/${f}.png,../assets/payments/${f}.jpg" alt="" loading="lazy" decoding="async">`).join("");
+    return `<span class="co-pm-logo co-pm-logo-img${files.length > 1 ? " multi" : ""}" data-fallback="${m.id}" aria-hidden="true">${imgs}</span>`;
+  }
+  // .svg absent -> essai du .png -> repli (pastille). Écouteur en capture : les erreurs d'image ne remontent pas.
+  document.addEventListener("error", e => {
+    const img = e.target; if (!img || !img.classList || !img.classList.contains("co-pm-img")) return;
+    if (img.dataset.alt) { const l = img.dataset.alt.split(","); const n = l.shift(); img.dataset.alt = l.join(","); img.src = n; return; }
+    const box = img.closest(".co-pm-logo-img"); if (!box) return;
+    img.remove();
+    if (!box.querySelector(".co-pm-img")) { const m = ALL_METHODS.find(x => x.id === box.dataset.fallback); if (m) box.outerHTML = pmFallbackHTML(m); }
+  }, true);
   function pmRow(m) {
     const tagLabel = m.tag === "instant" ? "Instantané" : "Sécurisé";
     return `

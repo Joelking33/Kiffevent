@@ -24,7 +24,10 @@ Limites connues du mode démo : paiement simulé, mot de passe oublié affiché 
 Pour tester le scanner avec un autre appareil, il faut HTTPS (la caméra est refusée en HTTP hors localhost).
 
 ## Billets personnalisables
-Organisateur → Événements & billetterie → « Personnaliser les billets » : couleur, motif, étiquette, prix affiché, image de fond ; un design pour tous les types ou un par type (Standard, VIP…). Sans réglage, le design KiffEvent par défaut s'applique. Le design est figé à l'achat (« Appliquer aux billets déjà vendus » pour le changer). Le rendu est dans `window.TicketDesign` (`client/js/client-ui.js` et `organisateur/js/script.js`, même code) ; le billet s'adapte au mobile (version verticale) et s'imprime / s'enregistre en PDF. Test : `node tests/billets-design.js`.
+Organisateur → Événements & billetterie → « Personnaliser les billets » : couleur, motif, étiquette, prix affiché, image de fond ; un design pour tous les types ou un par type (Standard, VIP…). Sans réglage, le design KiffEvent par défaut s'applique. Le design est figé à l'achat (« Appliquer aux billets déjà vendus » pour le changer). Le rendu est dans `window.TicketDesign` (`client/js/client-ui.js` et `organisateur/js/script.js`, même code) ; le billet s'adapte au mobile (version verticale) et s'imprime / s'enregistre en PDF. Avec une photo : choix **sans couleur** (photo seule), voile sombre ou teinte ; le talon QR reprend la photo, ou une couleur, ou une autre photo. Tests : `node tests/billets-design.js`, `node tests/billets-photo.js`.
+
+## Logos de paiement
+La page de paiement client affiche les logos fournis dans `assets/payments/` (svg, png ou jpg ; voir le README du dossier). Sans fichier, une pastille de secours s'affiche. Le billet se télécharge en PNG complet (carte entière, QR inclus) depuis « Mes billets ».
 
 ## Connexion Google (client)
 Renseigner `googleClientId` dans `client/js/client-config.js` (identifiant OAuth « Application Web » créé sur console.cloud.google.com ; origines JavaScript autorisées = adresse du site, ex. `http://localhost:8781`). Sans identifiant, le bouton affiche un message d'explication. Le jeton Google n'est que décodé dans le front : le backend devra le vérifier (`docs/API.md`).

@@ -197,12 +197,12 @@ Transaction : `{ref,ticketNumber,amount,method,status:"Réussi|Remboursé"}` →
 
 
 ## Design des billets (personnalisation)
-Le billet affiché (Mes billets, PDF) est généré par le front à partir d'un **design** `{color, pattern, label, showPrice, image}` ; sans réglage, le design KiffEvent par défaut s'applique.
+Le billet affiché (Mes billets, PDF) est généré par le front à partir d'un **design** `{color, pattern, label, showPrice, image, imageTint, stubMode, stubImage}` (`imageTint` : `none` = photo seule sans couleur, `dark` = voile sombre, `color` = teinte ; `stubMode` : `photo` = talon QR sur la même photo, `color` = couleur unie, `image2` = autre photo `stubImage`) ; sans réglage, le design KiffEvent par défaut s'applique.
 
 | Route | Rôle |
 |---|---|
 | `GET /organizer/events/:id/ticket-design` | `{mode: "ALL"\|"PER_TYPE", all, byType: {ticketTypeId: design}}` |
-| `PUT /organizer/events/:id/ticket-design` | enregistre le réglage. **Le serveur valide** : couleur `#rrggbb` (assombrie si contraste avec le blanc < 4.5), motif dans la liste, étiquette ≤ 28 caractères, image JPEG/PNG/WebP ≤ 2 Mo (upload objet, pas de data-URL). Ne repasse pas l'événement en modération. Crée une nouvelle ligne `TicketDesign` et archive l'ancienne (`isCurrent=false`). |
+| `PUT /organizer/events/:id/ticket-design` | enregistre le réglage. **Le serveur valide** : couleur `#rrggbb` (assombrie si contraste avec le blanc < 4.5), motif dans la liste, étiquette ≤ 28 caractères, images (principale et talon) JPEG/PNG/WebP ≤ 2 Mo chacune, `imageTint` ∈ none|dark|color, `stubMode` ∈ photo|color|image2 (upload objet, pas de data-URL). Ne repasse pas l'événement en modération. Crée une nouvelle ligne `TicketDesign` et archive l'ancienne (`isCurrent=false`). |
 | `POST /organizer/events/:id/ticket-design/apply-to-sold` | rattache les billets déjà vendus (hors remboursés) au design courant de leur type. Journalisé. |
 | `GET /tickets/mine` | chaque billet renvoie `design` (celui mémorisé à l'achat) en plus de ses champs. |
 

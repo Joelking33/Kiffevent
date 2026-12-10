@@ -6,7 +6,7 @@
   if (window.TicketDesign) return;
   var PALETTE = [["Bleu", "#2457d6"], ["Bleu nuit", "#14296b"], ["Vert", "#0b7a52"], ["Violet", "#6d3fd1"], ["Rose", "#c2255c"], ["Orange", "#c2570c"], ["Noir", "#1b1b24"]];
   var PATTERNS = ["vagues", "cercles", "rayures", "aucun"];
-  var DEFAULT = { color: "#2457d6", pattern: "vagues", label: "", showPrice: true, image: null };
+  var DEFAULT = { color: "#2457d6", pattern: "vagues", label: "", showPrice: true, image: null, imageTint: "none", stubMode: "color", stubImage: null };
   var IMG_RE = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -18,18 +18,25 @@
   function okColor(h) { return typeof h === "string" && /^#[0-9a-f]{6}$/i.test(h); }
   function readable(h) { var n = 0; while (contrastWhite(h) < 4.5 && n++ < 20) h = darken(h, .08); return h; }
 
+  var TINTS = ["none", "dark", "color"], STUBS = ["photo", "color", "image2"];
+  function okImg(v) { return typeof v === "string" && v.length < 450000 && IMG_RE.test(v) ? v : null; }
   function clean(d, fallbackLabel) {
     d = d || {};
-    var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color;
+    var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color, img = okImg(d.image), img2 = okImg(d.stubImage);
+    var legacy = img && d.imageTint === undefined;                 // anciens billets : photo teintée + talon couleur
+    var tint = TINTS.indexOf(d.imageTint) >= 0 ? d.imageTint : (legacy ? "color" : "none");
+    var sm = STUBS.indexOf(d.stubMode) >= 0 ? d.stubMode : (legacy ? "color" : "photo");
+    if (sm === "image2" && !img2) sm = img ? "photo" : "color";
+    if (sm === "photo" && !img) sm = "color";
     return {
       color: readable(c), pattern: PATTERNS.indexOf(d.pattern) >= 0 ? d.pattern : DEFAULT.pattern,
       label: String(d.label == null ? (fallbackLabel || "") : d.label).replace(/\s+/g, " ").trim().slice(0, 28),
-      showPrice: d.showPrice !== false, image: typeof d.image === "string" && d.image.length < 450000 && IMG_RE.test(d.image) ? d.image : null
+      showPrice: d.showPrice !== false, image: img, imageTint: tint, stubMode: sm, stubImage: img2
     };
   }
   function theme(d) { var a = d.color; return { a: a, a2: darken(a, .14), stub: darken(a, .3), shade: darken(a, .5), badge: lum(a) < .04 ? "#f5b82e" : "#ffc933" }; }
   function idOf(d) {
-    var s = [d.color, d.pattern, d.label, d.showPrice ? 1 : 0, d.image ? d.image.length + d.image.slice(-24) : ""].join("|"), h = 5381;
+    var s = [d.color, d.pattern, d.label, d.showPrice ? 1 : 0, d.image ? d.image.length + d.image.slice(-24) : "", d.imageTint, d.stubMode, d.stubImage ? d.stubImage.length + d.stubImage.slice(-24) : ""].join("|"), h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return "d" + (h >>> 0).toString(36);
   }
@@ -68,13 +75,15 @@
     var d = clean(o.design, o.event && o.event.type), t = theme(d), ev = o.event || {}, tk = o.ticket || {};
     var vars = "--tk-a:" + t.a + ";--tk-a2:" + t.a2 + ";--tk-stub:" + t.stub + ";--tk-shade:" + t.shade + ";--tk-badge:" + t.badge;
     var label = d.label || ev.type || "Billet", dl = ev.dateLabel || dateLabel(ev.dateISO);
-    return '<div class="tk-box"><div class="tk' + (o.status && o.status !== "VALID" ? " tk-off" : "") + '" style="' + vars + '">' +
-      '<div class="tk-main">' + (d.image ? '<span class="tk-img" style="background-image:url(' + d.image + ')" aria-hidden="true"></span>' : "") + (PAT[d.pattern] || "") +
+    var stubImg = d.stubMode === "photo" ? d.image : d.stubMode === "image2" ? d.stubImage : null, tcls = " tint-" + d.imageTint;
+    function layers(img) { return img ? '<span class="tk-img" style="background-image:url(' + img + ')" aria-hidden="true"></span>' + (d.imageTint === "dark" ? '<span class="tk-veil" aria-hidden="true"></span>' : "") : ""; }
+    return '<div class="tk-box"><div class="tk' + (o.status && o.status !== "VALID" ? " tk-off" : "") + (d.image && d.imageTint !== "color" ? " tk-photo" : "") + '" style="' + vars + '">' +
+      '<div class="tk-main' + (d.image ? tcls : "") + '">' + layers(d.image) + (PAT[d.pattern] || "") +
       '<div class="tk-left"><span class="tk-label">' + esc(label) + '</span><div><h3 class="tk-title">' + esc(ev.title || "Événement") + '</h3>' + (ev.organizer ? '<p class="tk-org">' + esc(ev.organizer) + '</p>' : "") + '</div></div>' +
       '<div class="tk-right"><div class="tk-info"><strong>' + esc(dl) + '</strong>' + (ev.place ? '<span>' + esc(ev.place) + '</span>' : "") + (ev.time ? '<span>Début : ' + esc(ev.time) + '</span>' : "") + '</div>' +
       '<div class="tk-cells"><div><small>Billet</small><b>' + esc(tk.typeName || "") + '</b></div><div><small>Participant</small><b>' + esc(tk.participant || "") + '</b></div></div></div>' +
       (d.showPrice ? '<div class="tk-price"><small>PRIX</small><b>' + esc(money(tk.price)) + '</b></div>' : "") + '</div>' +
-      '<div class="tk-stub"><div class="tk-qrcard"><div class="tk-qr">' + (o.qr || sampleQr()) + '</div><span>Entrée · 1 personne</span></div><code>' + esc(tk.number || "KEV-AAAAMMJJ-0000") + '</code></div>' +
+      '<div class="tk-stub' + (stubImg ? tcls : "") + '">' + layers(stubImg) + '<div class="tk-qrcard"><div class="tk-qr">' + (o.qr || sampleQr()) + '</div><span>Entrée · 1 personne</span></div><code>' + esc(tk.number || "KEV-AAAAMMJJ-0000") + '</code></div>' +
       '</div></div>';
   }
 
