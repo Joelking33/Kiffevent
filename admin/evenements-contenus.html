@@ -3,6 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Événements & contenus · KiffEvent Admin</title>
   <link rel="icon" href="../assets/logos/kiffevent-mark-white.svg" type="image/svg+xml">
@@ -170,7 +172,8 @@
 
         <div class="tabs-row" id="content-tabs">
           <button class="active" data-tab="tous">Tous les événements</button>
-          <button data-tab="avalider">À valider <span id="pending-count" class="badge badge-amber" hidden>0</span></button>
+          <button data-tab="avalider">À valider <span id="pending-count" class="badge badge-amber"
+              hidden>0</span></button>
         </div>
 
         <div class="grid-2col">
@@ -195,7 +198,7 @@
                   <option value="CANCELLED">Annulé</option>
                   <option value="SUSPENDED">Suspendu</option>
                 </select>
-                
+
               </div>
               <div class="table-scroll">
                 <div class="table-wrap">
@@ -266,10 +269,14 @@
       </svg><span>Plus</span></a></nav>
   <div class="modal-overlay" id="reject-modal">
     <div class="modal">
-      <div class="modal-head"><h3>Refuser l'événement</h3><button type="button" id="close-reject" aria-label="Fermer">&times;</button></div>
+      <div class="modal-head">
+        <h3>Refuser l'événement</h3><button type="button" id="close-reject" aria-label="Fermer">&times;</button>
+      </div>
       <form id="reject-form">
         <p id="reject-title" style="margin:0 0 12px;font-weight:600"></p>
-        <div class="field"><label for="reject-reason">Motif (transmis à l'organisateur)</label><textarea class="input" id="reject-reason" rows="3" maxlength="300" placeholder="Ex : description incomplète, visuel non conforme..."></textarea></div>
+        <div class="field"><label for="reject-reason">Motif (transmis à l'organisateur)</label><textarea class="input"
+            id="reject-reason" rows="3" maxlength="300"
+            placeholder="Ex : description incomplète, visuel non conforme..."></textarea></div>
         <div class="modal-actions"><button type="submit" class="btn btn-primary">Refuser</button></div>
       </form>
     </div>

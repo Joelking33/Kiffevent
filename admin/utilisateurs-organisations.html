@@ -3,6 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Utilisateurs & organisations · KiffEvent Admin</title>
   <link rel="icon" href="../assets/logos/kiffevent-mark-white.svg" type="image/svg+xml">
@@ -111,7 +113,7 @@
       </div>
     </aside>
     <div class="main-content">
-^^^^^^^^^^^^^^
+      ^^^^^^^^^^^^^^
       <main class="page-body">
 
         <div class="stat-grid">
@@ -291,14 +293,24 @@
       </svg><span>Plus</span></a></nav>
   <div class="modal-overlay" id="add-user-modal">
     <div class="modal">
-      <div class="modal-head"><h3 id="add-user-title">Ajouter un utilisateur</h3><button type="button" id="close-add-user" aria-label="Fermer">&times;</button></div>
+      <div class="modal-head">
+        <h3 id="add-user-title">Ajouter un utilisateur</h3><button type="button" id="close-add-user"
+          aria-label="Fermer">&times;</button>
+      </div>
       <form id="add-user-form">
-        <div class="field"><label for="u-name">Nom complet</label><input class="input" id="u-name" required placeholder="Ex : Nom Prénom"></div>
+        <div class="field"><label for="u-name">Nom complet</label><input class="input" id="u-name" required
+            placeholder="Ex : Nom Prénom"></div>
         <div class="form-row-2">
-          <div class="field"><label for="u-email">Email</label><input class="input" id="u-email" type="email" placeholder="email@exemple.com"></div>
-          <div class="field"><label for="u-phone">Téléphone</label><input class="input" id="u-phone" placeholder="+225 ..."></div>
+          <div class="field"><label for="u-email">Email</label><input class="input" id="u-email" type="email"
+              placeholder="email@exemple.com"></div>
+          <div class="field"><label for="u-phone">Téléphone</label><input class="input" id="u-phone"
+              placeholder="+225 ..."></div>
         </div>
-        <div class="field"><label for="u-type">Type</label><select class="input" id="u-type"><option>Client</option><option>Organisateur</option><option>Staff</option></select></div>
+        <div class="field"><label for="u-type">Type</label><select class="input" id="u-type">
+            <option>Client</option>
+            <option>Organisateur</option>
+            <option>Staff</option>
+          </select></div>
         <div class="modal-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
       </form>
     </div>

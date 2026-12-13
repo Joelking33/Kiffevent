@@ -1,156 +1,402 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KiffEvent — Trouve. Réserve. Kiffe l'instant.</title>
   <meta name="description" content="Plateforme de découverte et réservation d'événements en Afrique." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
-  <meta name="theme-color" content="#1948d6">
-  <meta property="og:site_name" content="KiffEvent"><meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:title" content="KiffEvent"><meta property="og:description" content="KiffEvent : découvrez, réservez et vivez les meilleurs événements en Côte d'Ivoire. Billets avec QR code.">
+  <meta name="theme-color" content="#0c1f52">
+  <meta property="og:site_name" content="KiffEvent">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_CI">
+  <meta property="og:title" content="KiffEvent">
+  <meta property="og:description"
+    content="KiffEvent : découvrez, réservez et vivez les meilleurs événements en Côte d'Ivoire. Billets avec QR code.">
 </head>
+
 <body>
-  <header class="navbar">
-    <a class="logo" href="index.html">
-      <span class="logo-mark">✦</span>
+  <a class="skip-link" href="#accueil">Aller au contenu</a>
+
+  <header class="navbar" id="navbar">
+    <a class="logo" href="index.html" aria-label="KiffEvent, accueil">
+      <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24">
+          <path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z" />
+          <path d="M13 6v12" stroke-dasharray="2 3" />
+        </svg></span>
       <span>Kiff<span>Event</span></span>
     </a>
 
-    <nav class="main-nav">
-      <a class="active" href="#accueil">Accueil</a>
-      <a href="client/evenements.html">Événements</a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="#evenements">Événements</a>
       <a href="#categories">Catégories</a>
       <a href="#comment">Comment ça marche</a>
-      <a href="#apropos">À propos</a>
+      <a href="#organisateurs">Organisateurs</a>
     </nav>
 
     <div class="nav-actions">
-      <button class="icon-btn notification" aria-label="Notifications">♧<i></i></button>
-      <button class="btn btn-light" id="loginBtn">Connexion</button>
-      <button class="btn btn-primary" id="signupBtn" aria-haspopup="dialog">S'inscrire</button>
+      <button class="btn btn-ghost" id="loginBtn" type="button">Connexion</button>
+      <button class="btn btn-light" id="signupBtn" type="button" aria-haspopup="dialog">S'inscrire</button>
     </div>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-expanded="false"
+      aria-controls="navbar">
+      <svg class="ic-open" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </svg>
+      <svg class="ic-close" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
   </header>
 
   <main id="accueil">
+
+    <!-- ============ HERO ============ -->
     <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow">★ &nbsp; LA PLATEFORME N°1 EN AFRIQUE</div>
-        <h1>Trouve. Réserve.<br><strong>Kiffe l'instant.</strong></h1>
-        <p>Découvrez, réservez et vivez les meilleurs événements partout en Afrique. Concerts, théâtre, sport, conférences et bien plus encore.</p>
+      <span class="hero-glow" aria-hidden="true"></span>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="hero-pill" data-hero>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+              <path d="M14 14h3v3M21 14v7h-7" />
+            </svg>
+            Billet QR sur votre téléphone
+          </div>
+          <h1>
+            <span class="hl"><span>Votre billet.</span></span>
+            <span class="hl"><span class="accent">Votre soirée.</span></span>
+          </h1>
+          <p class="hero-lead" data-hero>Chaque événement a son billet, à ses couleurs. Achetez en Mobile Money, scannez
+            à l'entrée, kiffez.</p>
 
-        <form class="search-box" id="searchForm">
-          <span class="search-icon">⌕</span>
-          <input id="searchInput" type="search" placeholder="Rechercher un événement, un artiste, un lieu..." />
-          <button type="submit" aria-label="Rechercher">⌕</button>
-        </form>
+          <form class="search-box" id="searchForm" data-hero>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input id="searchInput" type="search" placeholder="Rechercher un événement, un lieu"
+              aria-label="Rechercher un événement" autocomplete="off" />
+            <button type="submit">Rechercher</button>
+          </form>
 
-        <div class="filters">
-          <button class="filter-btn" data-filter="location">⌖ <span>Lieu</span></button>
-          <button class="filter-btn" data-filter="date">▣ <span>Date</span></button>
-          <button class="filter-btn" data-filter="category">☷ <span>Toutes catégories</span></button>
+          <div class="pay-logos" data-hero>
+            <span>Paiement :</span>
+            <img src="assets/payments/wave.jpg" alt="Wave" loading="lazy">
+            <img src="assets/payments/orange-money.png" alt="Orange Money" loading="lazy">
+            <img class="wide" src="assets/payments/mtn-momo.jpg" alt="MTN Mobile Money" loading="lazy">
+            <img src="assets/payments/moov-money.png" alt="Moov Money" loading="lazy">
+            <span class="cards"><img src="assets/payments/visa.jpg" alt="Visa" loading="lazy"><img
+                src="assets/payments/mastercard.png" alt="Mastercard" loading="lazy"></span>
+          </div>
         </div>
-      </div>
 
-      <div class="hero-art">
-        <div class="stage-glow"></div>
-        <div class="hero-orb orb-a"></div>
-        <div class="hero-orb orb-b"></div>
-        <div class="crowd">
-          <span>•</span><span>•</span><span>•</span><span>•</span><span>•</span><span>•</span>
-          <span>•</span><span>•</span><span>•</span><span>•</span><span>•</span><span>•</span>
-        </div>
-        <div class="person">
-          <img src="img/Dame.png" alt ="Person" class="img">
-        </div>
-
-        <div class="event-float">
-          <span class="mini-badge">EN VEDETTE</span>
-          <h4>Fally Ipupa Live Abidjan 2024</h4>
-          <p>▣ &nbsp;28 Sept. 2024&nbsp; • &nbsp;20h00</p>
-          <p>⌖ &nbsp;Palais de la Culture</p>
-          <div class="attendees"><span>●</span><span>●</span><span>●</span><b>+128</b><strong>♥ 1.2K</strong></div>
+        <div class="hero-tickets">
+          <div class="ht ht-back" id="tkHeroBack"></div>
+          <div class="ht ht-front" id="tkHeroFront"></div>
         </div>
       </div>
     </section>
 
-    <section class="categories" id="categories">
-      <button class="category active" data-category="Concerts"><span class="cat-icon purple">♫</span>Concerts</button>
-      <button class="category" data-category="Sport"><span class="cat-icon orange">◉</span>Sport</button>
-      <button class="category" data-category="Théâtre"><span class="cat-icon pink">♜</span>Théâtre</button>
-      <button class="category" data-category="Conférences"><span class="cat-icon blue">♩</span>Conférences</button>
-      <button class="category" data-category="Festivals"><span class="cat-icon green">✦</span>Festivals</button>
-      <button class="category" data-category="Formation"><span class="cat-icon gold">▤</span>Formation</button>
-      <button class="category" data-category="Autres"><span class="cat-icon gray">•••</span>Autres</button>
-    </section>
-
-    <section class="stats">
-      <div><span class="stat-icon purple-text">▣</span><strong>12K+</strong><small>Événements</small></div>
-      <div><span class="stat-icon purple-text">♢</span><strong>250K+</strong><small>Billets vendus</small></div>
-      <div><span class="stat-icon purple-text">♧</span><strong>5K+</strong><small>Organisateurs</small></div>
-      <div><span class="stat-icon gold-text">☆</span><strong>4.8/5</strong><small>Satisfaction</small></div>
-    </section>
-
-    <section class="events-section" id="evenements">
-      <div class="section-heading">
-        <h2>Événements à la une</h2>
-        <button id="seeAll">Voir tous les événements <b>→</b></button>
-      </div>
-
-      <div class="events-wrap">
-        <button class="carousel-btn prev" id="prevBtn">‹</button>
-        <div class="events-grid" id="eventsGrid"></div>
-        <button class="carousel-btn next" id="nextBtn">›</button>
+    <!-- ============ CATEGORIES ============ -->
+    <section class="wrap cats-wrap" id="categories" aria-label="Catégories">
+      <div class="cats">
+        <button class="category" data-category="Concerts" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+          </svg>Concerts</button>
+        <button class="category" data-category="Sport" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+          </svg>Sport</button>
+        <button class="category" data-category="Théâtre" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4h10v8a5 5 0 0 1-10 0zM8 9h.01M11 9h.01M7 13c1 1 3 1 4 0M14 8h6v7a5 5 0 0 1-8 4" />
+          </svg>Théâtre</button>
+        <button class="category" data-category="Conférences" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4M8 21h8" />
+          </svg>Conférences</button>
+        <button class="category" data-category="Festivals" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l2.5 6 6.5.5-5 4.3 1.6 6.4L12 16.8 6.4 20.2 8 13.8 3 9.5 9.5 9z" />
+          </svg>Festivals</button>
+        <button class="category" data-category="Formation" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19V6a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 0 2 2h13M9 8h6" />
+          </svg>Formations</button>
+        <button class="category" data-category="Autres" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h.01M12 12h.01M19 12h.01" />
+          </svg>Autres</button>
       </div>
     </section>
 
-    <section class="how-section" id="comment">
-      <div class="section-heading how-heading">
+    <!-- ============ A LA UNE (slider) ============ -->
+    <section class="wrap sec reveal-group" id="evenements">
+      <div class="sec-head">
         <div>
-          <span class="section-kicker">SIMPLE ET RAPIDE</span>
-          <h2>Comment ça marche&nbsp;?</h2>
+          <span class="kicker">À LA UNE</span>
+          <h2>Les événements du moment</h2>
         </div>
-        <p>Votre prochaine sortie en trois étapes.</p>
+        <div class="arrows">
+          <button class="round" id="prevBtn" type="button" aria-label="Précédent"><svg viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg></button>
+          <button class="round primary" id="nextBtn" type="button" aria-label="Suivant"><svg viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg></button>
+        </div>
       </div>
+      <div class="slider" id="eventsGrid" tabindex="0" aria-label="Événements à la une"></div>
+      <div class="dots" id="sliderDots" aria-hidden="true"></div>
+    </section>
 
-      <div class="how-steps">
-        <article class="how-step">
-          <span class="step-number">01</span>
-          <div>
-            <h3>Trouvez votre événement</h3>
-            <p>Recherchez par nom, catégorie ou lieu pour découvrir les événements qui vous correspondent.</p>
-          </div>
+    <!-- ============ ETAPES ============ -->
+    <section class="wrap sec" id="comment">
+      <h2 class="center">De l'envie à l'entrée, en 3 temps</h2>
+      <div class="steps">
+        <article class="step">
+          <span class="step-ic"><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3" />
+            </svg></span>
+          <h3>Je choisis</h3>
+          <p>Je trouve l'événement et mon type de billet.</p>
         </article>
-        <article class="how-step">
-          <span class="step-number">02</span>
-          <div>
-            <h3>Choisissez vos billets</h3>
-            <p>Consultez les détails, sélectionnez votre formule et ajoutez vos billets en quelques clics.</p>
-          </div>
+        <article class="step">
+          <span class="step-ic"><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2" />
+            </svg></span>
+          <h3>Je paie</h3>
+          <p>Wave, Orange Money, MTN, Moov ou carte.</p>
         </article>
-        <article class="how-step">
-          <span class="step-number">03</span>
-          <div>
-            <h3>Vivez le moment</h3>
-            <p>Finalisez votre réservation et profitez pleinement de votre événement.</p>
-          </div>
+        <article class="step">
+          <span class="step-ic"><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3M21 14v7h-7" />
+            </svg></span>
+          <h3>Je scanne</h3>
+          <p>Mon QR code est validé à l'entrée.</p>
         </article>
+      </div>
+    </section>
+
+    <!-- ============ LES BILLETS ============ -->
+    <section class="billets" id="billets">
+      <div class="wrap">
+        <div class="billets-head">
+          <span class="kicker light">VOTRE BILLET</span>
+          <h2>Un billet par type d'entrée, aux couleurs de l'événement.</h2>
+          <p>Standard, VIP ou gratuit : l'organisateur choisit couleurs, motif ou photo. Vous le gardez dans « Mes
+            billets » et vous le téléchargez en PNG ou en PDF.</p>
+        </div>
+        <div class="billets-grid">
+          <figure>
+            <div class="tk-slot" id="tkStd"></div>
+            <figcaption>Standard · cliquez pour changer</figcaption>
+          </figure>
+          <figure>
+            <div class="tk-slot" id="tkVip"></div>
+            <figcaption>VIP · couleur et mode au choix</figcaption>
+          </figure>
+          <figure>
+            <div class="tk-slot" id="tkFree"></div>
+            <figcaption>Gratuit · essayez les motifs</figcaption>
+          </figure>
+        </div>
+        <ul class="billets-points">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+              <path d="M14 14h3v3M21 14v7h-7" />
+            </svg>QR code unique par billet</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16" />
+            </svg>PNG ou PDF en un clic</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+            </svg>Remboursement selon l'événement</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ PROCHAINEMENT (grille 2 lignes) ============ -->
+    <section class="wrap sec" id="prochainement">
+      <div class="sec-head">
+        <h2>Prochainement près de vous</h2>
+        <div class="chips" id="whenChips" role="group" aria-label="Filtrer par date ou prix">
+          <button class="chip active" data-when="all" type="button">Tout</button>
+          <button class="chip" data-when="weekend" type="button">Ce week-end</button>
+          <button class="chip" data-when="free" type="button">Gratuit</button>
+          <button class="chip" data-when="month" type="button">Ce mois-ci</button>
+        </div>
+      </div>
+      <div class="grid" id="upcomingGrid"></div>
+      <div class="center-btn"><button class="btn-outline" id="seeAll" type="button">Voir tous les événements</button>
+      </div>
+    </section>
+
+    <!-- ============ VILLES ============ -->
+    <section class="wrap sec" id="villes">
+      <h2>Sortir dans votre ville</h2>
+      <div class="cities" id="citiesRow"></div>
+    </section>
+
+    <!-- ============ ORGANISATEURS ============ -->
+    <section class="wrap sec" id="organisateurs">
+      <div class="org">
+        <div class="org-copy">
+          <span class="kicker">POUR LES ORGANISATEURS</span>
+          <h2>Dessinez votre billet. Vendez. Contrôlez.</h2>
+          <p>Un seul espace pour publier votre événement, personnaliser vos billets, donner l'accès à votre équipe de
+            contrôle et suivre les ventes.</p>
+          <ul class="org-list">
+            <li><span><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1-2-1-3s1-2 2-2h2a4 4 0 0 0 4-4 9 9 0 0 0-9-7z" />
+                </svg></span>
+              <div><b>Billets personnalisés</b><small>Photo, couleurs, un design par type de billet.</small></div>
+            </li>
+            <li><span><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
+                </svg></span>
+              <div><b>Contrôle en équipe</b><small>Un lien par événement, un identifiant par agent.</small></div>
+            </li>
+            <li><span><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 3v18h18M7 15l4-4 3 3 5-6" />
+                </svg></span>
+              <div><b>Ventes en direct</b><small>Suivez billets vendus et entrées scannées.</small></div>
+            </li>
+            <li><span><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 12 12 20l-9-9V3h8zM7.5 7.5h.01" />
+                </svg></span>
+              <div><b>Codes promo</b><small>Offrez des réductions à vos participants.</small></div>
+            </li>
+          </ul>
+          <a class="btn-solid" href="organisateur/index.html">Créer mon espace organisateur</a>
+        </div>
+
+        <div class="org-side">
+          <div class="card-editor" id="orgEditor">
+            <h3>Essayez : personnalisez un billet</h3>
+            <p class="ed-hint">Cliquez sur les options ci-dessous : le billet change en direct, comme dans votre espace
+              organisateur.</p>
+            <div class="ed-preview" id="orgPreview" aria-live="polite"></div>
+            <div class="seg" id="edMode" role="group" aria-label="Mode"><button type="button" class="on"
+                data-mode="same">Même design</button><button type="button" data-mode="types">Par type de billet</button>
+            </div>
+            <div class="seg tabs" id="edTabs" role="group" aria-label="Type de billet" hidden><button type="button"
+                class="on" data-type="std">Standard</button><button type="button" data-type="vip">VIP</button></div>
+            <small class="lbl">COULEUR</small>
+            <div class="swatches" id="edColors"><button type="button" class="sw on" data-color="#2457d6"
+                style="background:#2457d6" aria-label="Couleur #2457d6"></button><button type="button" class="sw"
+                data-color="#14296b" style="background:#14296b" aria-label="Couleur #14296b"></button><button
+                type="button" class="sw" data-color="#0b7a52" style="background:#0b7a52"
+                aria-label="Couleur #0b7a52"></button><button type="button" class="sw" data-color="#6d3fd1"
+                style="background:#6d3fd1" aria-label="Couleur #6d3fd1"></button><button type="button" class="sw"
+                data-color="#c2255c" style="background:#c2255c" aria-label="Couleur #c2255c"></button><button
+                type="button" class="sw" data-color="#c2570c" style="background:#c2570c"
+                aria-label="Couleur #c2570c"></button><button type="button" class="sw" data-color="#111827"
+                style="background:#111827" aria-label="Couleur #111827"></button></div>
+            <small class="lbl">MOTIF</small>
+            <div class="pats" id="edPats"><button type="button" class="on" data-pat="vagues">Vagues</button><button
+                type="button" data-pat="cercles">Cercles</button><button type="button"
+                data-pat="rayures">Rayures</button><button type="button" data-pat="aucun">Aucun</button></div>
+            <small class="lbl">PHOTO</small>
+            <div class="seg three" id="edPhoto" role="group" aria-label="Photo"><button type="button" class="on"
+                data-photo="none">Sans photo</button><button type="button" data-photo="dark">Voile
+                sombre</button><button type="button" data-photo="color">Teinte</button></div>
+          </div>
+          <div class="card-staff">
+            <h3>Équipe de contrôle</h3>
+            <p>Un lien par événement, un identifiant personnel par agent.</p>
+            <div class="linkbox"><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+              </svg><code id="staffLink">kiffevent.ci/staff/acces?e=demo</code><button type="button"
+                id="copyStaff">Copier</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AVIS (rempli depuis REVIEWS dans script.js ; masqué s'il est vide) ============ -->
+    <section class="wrap sec" id="avis" hidden>
+      <div class="sec-head">
+        <div><span class="kicker">AVIS</span>
+          <h2>Ils ont kiffé l'expérience</h2>
+        </div>
+      </div>
+      <div class="reviews" id="reviewsRow"></div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="wrap sec narrow" id="faq">
+      <h2 class="center">Questions fréquentes</h2>
+      <details class="faq">
+        <summary>Comment recevoir mon billet ?<svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg></summary>
+        <p>Après le paiement, votre billet apparaît dans « Mes billets » avec son QR code. Vous pouvez aussi le
+          télécharger en PNG ou en PDF.</p>
+      </details>
+      <details class="faq">
+        <summary>Quels moyens de paiement sont acceptés ?<svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg></summary>
+        <p>Wave, Orange Money, MTN Mobile Money, Moov Money et cartes Visa ou Mastercard.</p>
+      </details>
+      <details class="faq">
+        <summary>Puis-je me faire rembourser ?<svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg></summary>
+        <p>Vous pouvez envoyer une demande de remboursement depuis votre compte. L'organisateur la traite selon les
+          conditions de son événement.</p>
+      </details>
+      <details class="faq">
+        <summary>Comment mon billet est-il contrôlé ?<svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg></summary>
+        <p>À l'entrée, un agent scanne votre QR code. Un billet ne peut être validé qu'une seule fois.</p>
+      </details>
+      <details class="faq">
+        <summary>Je suis organisateur, comment commencer ?<svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg></summary>
+        <p>Créez votre espace en quelques secondes, publiez votre événement, personnalisez vos billets et invitez votre
+          équipe de contrôle.</p>
+      </details>
+    </section>
+
+    <!-- ============ CTA FINAL ============ -->
+    <section class="wrap sec">
+      <div class="cta">
+        <h2>Votre prochain billet vous attend.</h2>
+        <p>Créez un compte gratuit, participant ou organisateur.</p>
+        <div class="cta-btns">
+          <button class="btn-white" id="ctaSignup" type="button">Je m'inscris</button>
+          <a class="btn-line" href="organisateur/index.html">Espace organisateur</a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer" id="apropos">
-    <div class="footer-main">
+    <div class="wrap footer-main">
       <div class="footer-brand">
-        <a class="logo" href="#accueil" aria-label="Retour à l'accueil">
-          <span class="logo-mark">✦</span>
+        <a class="logo" href="index.html" aria-label="KiffEvent, accueil">
+          <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24">
+              <path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z" />
+              <path d="M13 6v12" stroke-dasharray="2 3" />
+            </svg></span>
           <span>Kiff<span>Event</span></span>
         </a>
-        <p>La plateforme qui vous aide à trouver, réserver et vivre les meilleurs événements en Afrique.</p>
+        <p>La plateforme qui vous aide à trouver, réserver et vivre les meilleurs événements en Côte d'Ivoire.</p>
       </div>
       <div class="footer-column">
         <h3>Explorer</h3>
@@ -159,13 +405,20 @@
         <a href="#comment">Comment ça marche</a>
       </div>
       <div class="footer-column">
-        <h3>À propos</h3>
-        <a href="#apropos">Notre mission</a>
-        <a href="#apropos">Contact</a>
-        <a href="#apropos">Aide</a>
+        <h3>Organisateurs</h3>
+        <a href="organisateur/index.html">Créer un événement</a>
+        <a href="#billets">Billets personnalisés</a>
+        <a href="#organisateurs">Équipe de contrôle</a>
+      </div>
+      <div class="footer-column">
+        <h3>Aide</h3>
+        <a href="client/aide.html">Aide et contact</a>
+        <a href="client/remboursement.html">Remboursement</a>
+        <a href="client/cgu.html">Conditions générales</a>
+        <a href="client/confidentialite.html">Confidentialité</a>
       </div>
     </div>
-    <div class="footer-bottom">
+    <div class="wrap footer-bottom">
       <span>© 2026 KiffEvent. Tous droits réservés.</span>
       <span>Fait pour les passionnés d'expériences.</span>
     </div>
@@ -176,7 +429,10 @@
   <div class="modal" id="modal">
     <div class="modal-card">
       <button class="modal-close" id="modalClose">×</button>
-      <div class="modal-logo">✦</div>
+      <div class="modal-logo"><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z" />
+          <path d="M13 6v12" stroke-dasharray="2 3" />
+        </svg></div>
       <h3 id="modalTitle">Connexion</h3>
       <p>Cette démo est 100% front-end. Aucun compte ni backend n'est requis.</p>
       <input class="modal-input" placeholder="Votre adresse e-mail" type="email">
@@ -188,7 +444,10 @@
   <div class="modal" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleTitle">
     <div class="modal-card role-card">
       <button class="modal-close" id="roleClose" type="button" aria-label="Fermer">×</button>
-      <div class="modal-logo">✦</div>
+      <div class="modal-logo"><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z" />
+          <path d="M13 6v12" stroke-dasharray="2 3" />
+        </svg></div>
       <h3 id="roleTitle">Comment souhaitez-vous utiliser KiffEvent&nbsp;?</h3>
       <p>Choisissez le profil qui vous correspond, puis cliquez sur «&nbsp;Continuer&nbsp;».</p>
 
@@ -199,8 +458,14 @@
           <label class="role-opt">
             <input type="radio" name="role" value="client">
             <span class="role-box">
-              <span class="role-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-              <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9.5V6.8A1.8 1.8 0 0 1 4.8 5h14.4A1.8 1.8 0 0 1 21 6.8v2.7a2.5 2.5 0 0 0 0 5v2.7a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2v-2.7a2.5 2.5 0 0 0 0-5z"/><path d="M14.5 5.5v2M14.5 11v2M14.5 16.5v2"/></svg></span>
+              <span class="role-check" aria-hidden="true"><svg viewBox="0 0 24 24">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg></span>
+              <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+                  <path
+                    d="M3 9.5V6.8A1.8 1.8 0 0 1 4.8 5h14.4A1.8 1.8 0 0 1 21 6.8v2.7a2.5 2.5 0 0 0 0 5v2.7a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2v-2.7a2.5 2.5 0 0 0 0-5z" />
+                  <path d="M14.5 5.5v2M14.5 11v2M14.5 16.5v2" />
+                </svg></span>
               <span class="role-text">
                 <strong>En tant que client</strong>
                 <small>Découvrez des événements, réservez vos billets et retrouvez vos favoris.</small>
@@ -211,8 +476,13 @@
           <label class="role-opt">
             <input type="radio" name="role" value="organisateur">
             <span class="role-box">
-              <span class="role-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-              <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.6"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></span>
+              <span class="role-check" aria-hidden="true"><svg viewBox="0 0 24 24">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg></span>
+              <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="16" rx="2.6" />
+                  <path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+                </svg></span>
               <span class="role-text">
                 <strong>En tant qu’organisateur</strong>
                 <small>Publiez vos événements, vendez des billets et suivez vos ventes.</small>
@@ -228,6 +498,9 @@
   </div>
 
   <script src="client/js/client-data.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
   <script src="script.js"></script>
 </body>
+
 </html>

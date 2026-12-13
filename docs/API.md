@@ -165,8 +165,17 @@ Transaction : `{ref,ticketNumber,amount,method,status:"Réussi|Remboursé"}` →
 | `GET /admin/dashboard`, `/admin/users`, `/admin/tickets`, `/admin/transactions` | + exports CSV |
 | `PATCH /admin/users/:id` `{status}` | suspension/bannissement (bloque aussi la connexion Organisateur/Staff) |
 | `GET/PUT /admin/settings` | `commissionRate` (0–0,3) |
-| `GET /admin/payouts`, `POST /admin/payouts` `{organizerId}` | solde = ventes réussies × (1 − commission) − versements déjà faits ; **enregistre** un virement (le virement réel est hors plateforme) |
+| `GET /admin/payouts` | par organisateur : ventes, commission, solde **retirable** (événements terminés), solde **bloqué** (événements à venir), versé, en cours |
+| `GET /admin/withdrawals`, `POST /admin/withdrawals/:id/pay`, `POST /admin/withdrawals/:id/reject` | demandes de retrait ; `pay` **enregistre** un versement (le virement réel est hors plateforme) |
 | `GET /admin/activity-log` | `{user,action,details,device,status,iso}` — écrit par **tous** les rôles |
+
+### Retraits et modification d'un événement (règles métier, à appliquer côté serveur)
+- **Commission** : `commissionRate` (10 % par défaut) prélevée sur chaque billet payé ; l'organisateur reçoit le net. Calcul par événement : `net = ventes réussies − round(ventes × taux)`.
+- **Retrait bloqué jusqu'à la fin de l'événement** : seul le net des événements **terminés** (début + 8 h) et ni annulés ni suspendus est retirable. Le reste est « bloqué ».
+- `POST /organizer/withdrawals` `{amount, method, phone}` : montant entier ≥ 5 000 FCFA ≤ solde retirable (calculé **par le serveur**, jamais fourni par le client) ; `method` ∈ Wave / Orange Money / MTN MoMo / Moov Money ; numéro `0[157]XXXXXXXX` ; une seule demande `PENDING` à la fois ; transaction SQL avec verrou sur le solde (pas de double retrait) ; journal d'audit ; notification à l'admin.
+- `GET /organizer/wallet` : `{available, blocked, pending, paid, events:[{id, gross, commission, net, state}]}` + `GET /organizer/withdrawals`.
+- **Modification d'un événement publié** (`PATCH /organizer/events/:id`) : si `reviewStatus = APPROVED` et `lastModifiedAt` < 7 jours → `409 EDIT_LOCKED {until}`. `lastModifiedAt` n'est mis à jour que si un champ a réellement changé, et est écrit uniquement par le serveur. Un changement de date/lieu avec billets vendus doit notifier les acheteurs.
+- Sécurité : le moyen de paiement du retrait ne doit pas être modifiable sans ré-authentification ; limiter le débit des demandes ; l'admin ne peut pas valider une demande supérieure au solde retirable recalculé au moment de la validation.
 
 ## 7. Support
 `POST /support/messages` `{name,email,subject,message}` (page Aide) → file de tickets support + accusé par e-mail.

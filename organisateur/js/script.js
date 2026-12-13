@@ -487,7 +487,7 @@
     var b = e.target.closest("[data-act]"); if (!b) return;
     var ev = myEvents().find(function (x) { return x.id === b.dataset.id; }); if (!ev) return;
     var act = b.dataset.act, p = compute().per[ev.id];
-    if (act === "edit") return openEventForm(ev);
+    if (act === "edit") { var lk = KF && KF.editLockMessage(ev); if (lk) return toast(lk); return openEventForm(ev); }
     if (act === "submit") { ev.status = "PUBLISHED"; ev.reviewStatus = ev.reviewStatus === "APPROVED" ? "APPROVED" : "PENDING"; ev.rejectReason = ""; ev.updatedAt = new Date().toISOString(); saveEvent(ev); toast("Événement soumis à l'administration pour validation."); }
     if (act === "unpublish") { ev.status = "DRAFT"; ev.reviewStatus = "NONE"; ev.updatedAt = new Date().toISOString(); saveEvent(ev); toast("Événement retiré de la vente."); }
     if (act === "delete") { if (!confirm("Supprimer définitivement « " + ev.title + " » ?")) return; removeEvent(ev.id); toast("Événement supprimé."); }
@@ -583,6 +583,7 @@
       for (var k in sold2) if (sold2[k] && !kept[k]) return fe("La catégorie « " + k + " » a des billets vendus : elle ne peut pas être supprimée.");
     }
     if (editing && submitMode === "DRAFT" && per.sold > 0) return fe("Des billets sont déjà vendus : l'événement ne peut pas repasser en brouillon.");
+    if (editing && KF && KF.editLockMessage(editing)) return fe(KF.editLockMessage(editing));
     var now = new Date().toISOString(), base = editing || {};
     var ev = Object.assign({}, base, {
       id: base.id || (slug(title) + "-" + Math.random().toString(36).slice(2, 6)), organizerId: me.id, organizerEmail: me.email,
@@ -592,6 +593,11 @@
       organizer: { name: me.company || me.name, initials: initials(me.company || me.name), verified: false, eventsCount: 0, about: "" },
       createdAt: base.createdAt || now, updatedAt: now
     });
+    // verrou 7 jours : on ne l'enclenche que si un événement validé a réellement changé
+    if (editing && base.reviewStatus === "APPROVED") {
+      var sig = function (x) { return JSON.stringify([x.title, x.type, x.description, x.dateISO, x.time, x.place, x.city, x.contactEmail, x.contactPhone, x.image, x.tickets]); };
+      ev.lastModifiedAt = sig(base) !== sig(ev) ? now : base.lastModifiedAt;
+    }
     if (submitMode === "PUBLISH") { ev.status = "PUBLISHED"; ev.reviewStatus = base.reviewStatus === "APPROVED" ? "APPROVED" : "PENDING"; ev.rejectReason = ""; }
     else { ev.status = "DRAFT"; ev.reviewStatus = "NONE"; }
     try { saveEvent(ev); } catch (err) { return fe(err.message); }
@@ -713,7 +719,40 @@
 
   /* ---------- Paiements ---------- */
   var txRows = [];
+  var KF = window.KiffFinance, STATE_TXT = { bloque: ["Bloqué jusqu'à la fin", "pill-orange"], disponible: ["Disponible", "pill-green"], annule: ["Annulé", "pill-red"] };
+  var WD_TXT = { PENDING: ["En attente", "pill-orange"], PAID: ["Versé", "pill-green"], REJECTED: ["Refusé", "pill-red"] };
+  function renderWallet() {
+    if (!KF) return; var L = KF.ledger(me.id);
+    $("#wAvailable").textContent = fcfa(L.available); $("#wBlocked").textContent = fcfa(L.blocked); $("#wPending").textContent = fcfa(L.pending); $("#wPaid").textContent = fcfa(L.paid);
+    $("#wRate").textContent = $("#wRate2").textContent = Math.round(L.rate * 100);
+    $("#walletRows").innerHTML = L.rows.length ? L.rows.map(function (x) {
+      var s = STATE_TXT[x.state];
+      return "<tr><td>" + esc(x.title) + '<div class="tbl-sub">' + fmtDate(x.dateISO) + "</div></td><td>" + fcfa(x.gross) + "</td><td>" + fcfa(x.commission) + "</td><td><strong>" + fcfa(x.net) + '</strong></td><td><span class="pill ' + s[1] + '">' + s[0] + "</span>" + (x.state === "bloque" ? '<div class="tbl-sub">Libéré le ' + x.availableAt.toLocaleDateString("fr-FR") + "</div>" : "") + "</td></tr>";
+    }).join("") : '<tr><td colspan="5" class="tbl-sub">Aucun événement pour le moment.</td></tr>';
+    $("#withdrawRows").innerHTML = L.withdrawals.length ? L.withdrawals.map(function (w) {
+      var s = WD_TXT[w.status] || WD_TXT.PENDING;
+      return "<tr><td>" + esc(new Date(w.requestedAt).toLocaleDateString("fr-FR")) + "</td><td><strong>" + fcfa(w.amount) + "</strong></td><td>" + esc(w.method) + '</td><td><span class="pill ' + s[1] + '">' + s[0] + "</span></td></tr>";
+    }).join("") : '<tr><td colspan="4" class="tbl-sub">Aucun retrait pour le moment.</td></tr>';
+    return L;
+  }
+  var wdBtn = $("#openWithdraw");
+  if (wdBtn && KF) {
+    wdBtn.addEventListener("click", function () {
+      var L = renderWallet(), err = $("#withdrawError"); err.hidden = true; $("#withdrawForm").reset();
+      $("#wmAvail").textContent = fcfa(L.available); $("#wmMin").textContent = String(KF.MIN_WITHDRAW).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      $("#wdAmount").max = L.available; $("#wdPhone").value = me.phone || "";
+      if (L.available < KF.MIN_WITHDRAW) { toast(L.blocked > 0 ? "Aucun solde disponible : l'argent de vos événements à venir est bloqué jusqu'à leur fin." : "Aucun solde disponible pour le moment."); return; }
+      O.openModal("#withdrawModal");
+    });
+    $("#withdrawForm").addEventListener("submit", function (e) {
+      e.preventDefault(); var err = $("#withdrawError");
+      var r = KF.requestWithdrawal(me, $("#wdAmount").value, $("#wdMethod").value, $("#wdPhone").value);
+      if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
+      O.closeModal($("#withdrawForm button[data-close-modal]")); toast("Demande de retrait envoyée : " + fcfa(r.withdrawal.amount) + "."); renderWallet();
+    });
+  }
   function renderPayments(c) {
+    renderWallet();
     var pg = $('.page[data-page="payments"]'), vals = $all(".stat-value", pg);
     vals[0].textContent = fcfa(c.revenue); vals[1].textContent = fcfa(c.revenue * COMMISSION); vals[2].textContent = c.sold; vals[3].textContent = fcfa(c.refunds);
     $all(".stat-delta", pg).forEach(function (d, i) { if (i === 1) d.textContent = "(" + Math.round(COMMISSION * 100) + " %)"; else d.style.display = "none"; });

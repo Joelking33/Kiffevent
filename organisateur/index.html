@@ -3,6 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>KiffEvent — Espace Organisateur</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="css/style.css">
@@ -21,7 +23,10 @@
     <!-- ===================== SIDEBAR ===================== -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-logo">
-        <div class="badge">K</div>
+        <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z" />
+            <path d="M13 6v12" stroke-dasharray="2 3" />
+          </svg></div>
         <div class="lockup">
           <div class="name">KiffEvent</div>
           <div class="role" id="orgRole">Organisateur</div>
@@ -71,7 +76,13 @@
               <path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z" />
               <path d="M9.5 20a2.5 2.5 0 0 0 5 0" />
             </svg></span> Notifications</button>
-        <button class="nav-link" id="logoutBtn" type="button"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></span> Déconnexion</button>
+        <button class="nav-link" id="logoutBtn" type="button"><span class="ic"><svg class="ic-svg" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="m16 17 5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg></span> Déconnexion</button>
       </div>
 
       <div class="sidebar-spacer"></div>
@@ -132,7 +143,7 @@
 
         <!-- ===================== PAGE 1 — TABLEAU DE BORD ===================== -->
         <section class="page active" data-page="dashboard">
-          
+
 
           <div class="stats-grid">
             <div class="stat-card">
@@ -394,18 +405,24 @@
           </div>
 
           <div class="panel" id="promoPanel">
-            <div class="panel-head"><h2>Codes promo</h2></div>
+            <div class="panel-head">
+              <h2>Codes promo</h2>
+            </div>
             <form id="promoForm" class="promo-form" novalidate>
               <div class="form-error" id="promoError" role="alert" hidden></div>
               <div class="form-grid-2">
-                <div class="form-field"><label for="pmCode">Code</label><input type="text" id="pmCode" maxlength="20" placeholder="Ex : AFRO10" autocomplete="off"></div>
-                <div class="form-field"><label for="pmPct">Réduction (%)</label><input type="number" id="pmPct" min="1" max="90" placeholder="Ex : 10"></div>
+                <div class="form-field"><label for="pmCode">Code</label><input type="text" id="pmCode" maxlength="20"
+                    placeholder="Ex : AFRO10" autocomplete="off"></div>
+                <div class="form-field"><label for="pmPct">Réduction (%)</label><input type="number" id="pmPct" min="1"
+                    max="90" placeholder="Ex : 10"></div>
               </div>
               <div class="form-grid-2">
                 <div class="form-field"><label for="pmEvent">Événement</label><select id="pmEvent"></select></div>
-                <div class="form-field"><label for="pmMax">Utilisations max. (facultatif)</label><input type="number" id="pmMax" min="1" placeholder="Illimité"></div>
+                <div class="form-field"><label for="pmMax">Utilisations max. (facultatif)</label><input type="number"
+                    id="pmMax" min="1" placeholder="Illimité"></div>
               </div>
-              <div class="form-field"><label for="pmExp">Valable jusqu'au (facultatif)</label><input type="date" id="pmExp"></div>
+              <div class="form-field"><label for="pmExp">Valable jusqu'au (facultatif)</label><input type="date"
+                  id="pmExp"></div>
               <button type="submit" class="btn btn-primary">Créer le code</button>
             </form>
             <div id="promoList"></div>
@@ -434,30 +451,56 @@
           <div class="dz-tabs" id="dzTabs" hidden></div>
           <div class="dz-grid">
             <div class="panel dz-controls">
-              <div class="dz-group"><h3>Couleur du billet</h3>
+              <div class="dz-group">
+                <h3>Couleur du billet</h3>
                 <div class="dz-swatches" id="dzSwatches"></div>
-                <div class="dz-row"><label for="dzColor">Couleur personnalisée</label><input type="color" id="dzColor" value="#2457d6"><span class="dz-hint" id="dzColorHint" hidden>Couleur assombrie pour garder le texte lisible.</span></div>
+                <div class="dz-row"><label for="dzColor">Couleur personnalisée</label><input type="color" id="dzColor"
+                    value="#2457d6"><span class="dz-hint" id="dzColorHint" hidden>Couleur assombrie pour garder le texte
+                    lisible.</span></div>
               </div>
-              <div class="dz-group"><h3>Motif</h3><div class="dz-patterns" id="dzPatterns"></div></div>
-              <div class="dz-group"><label for="dzLabel"><h3>Texte de l'étiquette</h3></label><input type="text" id="dzLabel" maxlength="28" placeholder="Ex : Concert, VIP, Gala…"></div>
-              <div class="dz-group dz-row-between"><label for="dzPrice"><h3>Afficher le prix sur le billet</h3></label><input type="checkbox" id="dzPrice" checked></div>
-              <div class="dz-group"><h3>Image de fond <span class="dz-opt">(facultatif)</span></h3>
-                <div class="dz-img"><label class="btn" for="dzImg">Ajouter une image</label><input type="file" id="dzImg" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn" id="dzImgClear" hidden>Retirer</button><span class="dz-hint" id="dzImgName"></span></div>
+              <div class="dz-group">
+                <h3>Motif</h3>
+                <div class="dz-patterns" id="dzPatterns"></div>
+              </div>
+              <div class="dz-group"><label for="dzLabel">
+                  <h3>Texte de l'étiquette</h3>
+                </label><input type="text" id="dzLabel" maxlength="28" placeholder="Ex : Concert, VIP, Gala…"></div>
+              <div class="dz-group dz-row-between"><label for="dzPrice">
+                  <h3>Afficher le prix sur le billet</h3>
+                </label><input type="checkbox" id="dzPrice" checked></div>
+              <div class="dz-group">
+                <h3>Image de fond <span class="dz-opt">(facultatif)</span></h3>
+                <div class="dz-img"><label class="btn" for="dzImg">Ajouter une image</label><input type="file"
+                    id="dzImg" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn"
+                    id="dzImgClear" hidden>Retirer</button><span class="dz-hint" id="dzImgName"></span></div>
                 <div class="dz-photo" id="dzPhoto" hidden>
                   <h4>Couleur sur la photo</h4>
-                  <div class="dz-seg" id="dzTint" role="group" aria-label="Couleur sur la photo"><button type="button" data-v="none">Photo d'origine</button><button type="button" data-v="dark">Voile sombre</button><button type="button" data-v="color">Couleur du billet</button></div>
+                  <div class="dz-seg" id="dzTint" role="group" aria-label="Couleur sur la photo"><button type="button"
+                      data-v="none">Photo d'origine</button><button type="button" data-v="dark">Voile
+                      sombre</button><button type="button" data-v="color">Couleur du billet</button></div>
                   <h4>Partie du QR code</h4>
-                  <div class="dz-seg" id="dzStub" role="group" aria-label="Fond de la partie du QR code"><button type="button" data-v="photo">Même photo</button><button type="button" data-v="color">Couleur</button><button type="button" data-v="image2">Autre photo</button></div>
-                  <div class="dz-img" id="dzStubImgRow" hidden><label class="btn" for="dzStubImg">Choisir la photo du QR code</label><input type="file" id="dzStubImg" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="btn" id="dzStubImgClear" hidden>Retirer</button></div>
+                  <div class="dz-seg" id="dzStub" role="group" aria-label="Fond de la partie du QR code"><button
+                      type="button" data-v="photo">Même photo</button><button type="button"
+                      data-v="color">Couleur</button><button type="button" data-v="image2">Autre photo</button></div>
+                  <div class="dz-img" id="dzStubImgRow" hidden><label class="btn" for="dzStubImg">Choisir la photo du QR
+                      code</label><input type="file" id="dzStubImg" accept="image/jpeg,image/png,image/webp"
+                      hidden><button type="button" class="btn" id="dzStubImgClear" hidden>Retirer</button></div>
                 </div>
               </div>
             </div>
             <div class="dz-side">
-              <div class="panel"><div class="dz-prev-head"><h3 id="dzPrevTitle">Aperçu</h3><span class="dz-live">Mise à jour en direct</span></div><div class="dz-preview" id="dzPreview"></div></div>
+              <div class="panel">
+                <div class="dz-prev-head">
+                  <h3 id="dzPrevTitle">Aperçu</h3><span class="dz-live">Mise à jour en direct</span>
+                </div>
+                <div class="dz-preview" id="dzPreview"></div>
+              </div>
               <div class="panel dz-notes">
-                <p>Le nom du participant, le QR code et le numéro sont ajoutés automatiquement. Le scan à l'entrée ne change pas, quel que soit le design.</p>
+                <p>Le nom du participant, le QR code et le numéro sont ajoutés automatiquement. Le scan à l'entrée ne
+                  change pas, quel que soit le design.</p>
                 <p>Les billets déjà vendus gardent le design avec lequel ils ont été émis.</p>
-                <div class="dz-sold"><span id="dzSoldTxt"></span><button type="button" class="btn" id="dzApplySold">Appliquer aux billets déjà vendus</button></div>
+                <div class="dz-sold"><span id="dzSoldTxt"></span><button type="button" class="btn"
+                    id="dzApplySold">Appliquer aux billets déjà vendus</button></div>
               </div>
             </div>
           </div>
@@ -475,7 +518,9 @@
 
           <div class="panel" id="evLinksPanel">
             <h3 style="margin:0 0 4px">Lien de scan par événement</h3>
-            <p class="org-modal-note" style="margin:0 0 10px">Un seul lien par événement, à partager à toute l'équipe (groupe WhatsApp). Chaque membre y entre son identifiant personnel. Plusieurs personnes peuvent scanner en même temps, à des portes différentes.</p>
+            <p class="org-modal-note" style="margin:0 0 10px">Un seul lien par événement, à partager à toute l'équipe
+              (groupe WhatsApp). Chaque membre y entre son identifiant personnel. Plusieurs personnes peuvent scanner en
+              même temps, à des portes différentes.</p>
             <div id="evLinksList"></div>
           </div>
 
@@ -636,6 +681,23 @@
             </div>
           </div>
 
+          <div class="panel" id="walletPanel" style="margin-bottom:18px">
+            <div class="panel-head">
+              <h3>Mon solde et mes retraits</h3>
+              <button class="btn btn-primary" id="openWithdraw" type="button">Effectuer un retrait</button>
+            </div>
+            <div class="wallet-grid">
+              <div class="wallet-box"><span class="wallet-label">Disponible au retrait</span><strong id="wAvailable">0 FCFA</strong><small>Événements terminés, après commission</small></div>
+              <div class="wallet-box"><span class="wallet-label">Bloqué (événements à venir)</span><strong id="wBlocked">0 FCFA</strong><small>Libéré à la fin de chaque événement</small></div>
+              <div class="wallet-box"><span class="wallet-label">Retrait en cours</span><strong id="wPending">0 FCFA</strong><small>En attente de versement</small></div>
+              <div class="wallet-box"><span class="wallet-label">Déjà versé</span><strong id="wPaid">0 FCFA</strong><small>Commission KiffEvent : <span id="wRate">10</span> %</small></div>
+            </div>
+            <p class="wallet-note">KiffEvent prélève <span id="wRate2">10</span> % sur chaque billet vendu. Vous ne pouvez pas retirer l'argent d'un événement tant qu'il n'est pas terminé.</p>
+            <div class="table-scroll"><table class="wallet-table"><thead><tr><th>Événement</th><th>Ventes</th><th>Commission</th><th>Net pour vous</th><th>Statut</th></tr></thead><tbody id="walletRows"></tbody></table></div>
+            <h4 class="wallet-sub">Historique des retraits</h4>
+            <div class="table-scroll"><table class="wallet-table"><thead><tr><th>Date</th><th>Montant</th><th>Moyen</th><th>Statut</th></tr></thead><tbody id="withdrawRows"></tbody></table></div>
+          </div>
+
           <div class="subtabs" id="paymentsTabs">
             <button class="subtab active" data-tab="historique">Historique des paiements</button>
             <button class="subtab" data-tab="analyses">Analyses</button>
@@ -732,28 +794,56 @@
           <label class="image-upload" id="eventImageUpload" for="eventImageInput">
             <input type="file" id="eventImageInput" accept="image/*" hidden>
             <div class="image-upload-preview" id="eventImagePreview">
-              <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10.5" r="1.7"/><path d="m5 18 5-5 3.5 3.5L18 12l2 2"/></svg>
+              <svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="15" rx="2" />
+                <circle cx="9" cy="10.5" r="1.7" />
+                <path d="m5 18 5-5 3.5 3.5L18 12l2 2" />
+              </svg>
               <span>Cliquez pour ajouter une image</span>
             </div>
           </label>
         </div>
         <div class="form-grid-2">
-          <div class="form-field"><label for="evTitle">Nom de l'événement</label><input type="text" id="evTitle" name="title" placeholder="Ex : Nuit Afro-Jazz" maxlength="90"></div>
+          <div class="form-field"><label for="evTitle">Nom de l'événement</label><input type="text" id="evTitle"
+              name="title" placeholder="Ex : Nuit Afro-Jazz" maxlength="90"></div>
           <div class="form-field"><label for="evType">Type d'événement</label>
-            <select id="evType" name="type"><option value="">Choisir un type...</option><option>Concert</option><option>Festival</option><option>Théâtre</option><option>Conférence</option><option>Formation</option><option>Séminaire</option><option>Gala</option><option>Culte / Événement religieux</option><option>Mariage</option><option>Anniversaire</option><option>Sportif</option><option>Networking / Corporate</option><option>Autre</option></select></div>
+            <select id="evType" name="type">
+              <option value="">Choisir un type...</option>
+              <option>Concert</option>
+              <option>Festival</option>
+              <option>Théâtre</option>
+              <option>Conférence</option>
+              <option>Formation</option>
+              <option>Séminaire</option>
+              <option>Gala</option>
+              <option>Culte / Événement religieux</option>
+              <option>Mariage</option>
+              <option>Anniversaire</option>
+              <option>Sportif</option>
+              <option>Networking / Corporate</option>
+              <option>Autre</option>
+            </select>
+          </div>
         </div>
-        <div class="form-field"><label for="evDesc">Description</label><textarea id="evDesc" name="description" rows="3" placeholder="Décrivez votre événement..." maxlength="1500"></textarea></div>
+        <div class="form-field"><label for="evDesc">Description</label><textarea id="evDesc" name="description" rows="3"
+            placeholder="Décrivez votre événement..." maxlength="1500"></textarea></div>
         <div class="form-grid-2">
           <div class="form-field"><label for="evDate">Date</label><input type="date" id="evDate" name="date"></div>
-          <div class="form-field"><label for="evTime">Heure de début</label><input type="time" id="evTime" name="time"></div>
+          <div class="form-field"><label for="evTime">Heure de début</label><input type="time" id="evTime" name="time">
+          </div>
         </div>
         <div class="form-grid-2">
-          <div class="form-field"><label for="evPlace">Lieu</label><input type="text" id="evPlace" name="place" placeholder="Ex : Palais de la Culture"></div>
-          <div class="form-field"><label for="evCity">Ville / commune</label><input type="text" id="evCity" name="city" placeholder="Ex : Treichville, Abidjan"></div>
+          <div class="form-field"><label for="evPlace">Lieu</label><input type="text" id="evPlace" name="place"
+              placeholder="Ex : Palais de la Culture"></div>
+          <div class="form-field"><label for="evCity">Ville / commune</label><input type="text" id="evCity" name="city"
+              placeholder="Ex : Treichville, Abidjan"></div>
         </div>
         <div class="form-grid-2">
-          <div class="form-field"><label for="evEmail">Email de contact</label><input type="email" id="evEmail" name="email" placeholder="contact@exemple.com"></div>
-          <div class="form-field"><label for="evPhone">Numéro de téléphone</label><input type="tel" id="evPhone" name="phone" placeholder="07 00 00 00 00"></div>
+          <div class="form-field"><label for="evEmail">Email de contact</label><input type="email" id="evEmail"
+              name="email" placeholder="contact@exemple.com"></div>
+          <div class="form-field"><label for="evPhone">Numéro de téléphone</label><input type="tel" id="evPhone"
+              name="phone" placeholder="07 00 00 00 00"></div>
         </div>
         <div class="form-field">
           <label>Catégories &amp; prix des billets</label>
@@ -765,7 +855,8 @@
             <button type="button" class="chip" data-cat="Étudiant">+ Étudiant</button>
           </div>
           <div class="category-list" id="categoryList"></div>
-          <button type="button" class="btn btn-outline btn-sm" id="addCustomCategoryBtn">+ Catégorie personnalisée</button>
+          <button type="button" class="btn btn-outline btn-sm" id="addCustomCategoryBtn">+ Catégorie
+            personnalisée</button>
           <div class="form-hint" id="placesTotal">Total : 0 place</div>
         </div>
         <div class="modal-actions">
@@ -776,20 +867,48 @@
       </form>
     </div>
   </div>
+  <div class="modal-overlay" id="withdrawModal">
+    <div class="modal">
+      <h3>Effectuer un retrait</h3>
+      <div class="sub">Disponible : <strong id="wmAvail">0 FCFA</strong>. Minimum <span id="wmMin">5 000</span> FCFA. Le versement est effectué sur votre numéro Mobile Money après vérification par l'administration.</div>
+      <form id="withdrawForm" novalidate>
+        <div class="form-error" id="withdrawError" role="alert" hidden></div>
+        <div class="form-field"><label for="wdAmount">Montant (FCFA)</label><input type="number" id="wdAmount" inputmode="numeric" min="1" step="1" autocomplete="off"></div>
+        <div class="form-field"><label for="wdMethod">Moyen de retrait</label>
+          <select id="wdMethod"><option>Wave</option><option>Orange Money</option><option>MTN MoMo</option><option>Moov Money</option></select></div>
+        <div class="form-field"><label for="wdPhone">Numéro Mobile Money</label><input type="tel" id="wdPhone" inputmode="tel" placeholder="07 00 00 00 00" autocomplete="tel"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" data-close-modal>Annuler</button>
+          <button type="submit" class="btn btn-primary">Confirmer le retrait</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <div class="modal-overlay" id="addStaffModal">
     <div class="modal">
       <h3>Ajouter un membre</h3>
-      <div class="sub">Un lien d'accès personnel est généré : le membre l'ouvre sur son téléphone et peut scanner tout de suite, sans mot de passe.</div>
+      <div class="sub">Un lien d'accès personnel est généré : le membre l'ouvre sur son téléphone et peut scanner tout
+        de suite, sans mot de passe.</div>
       <form id="addStaffForm" novalidate>
         <div class="form-error" id="staffFormError" role="alert" hidden></div>
         <div class="form-grid-2">
-          <div class="form-field"><label for="stName">Nom <span class="opt">(prénom facultatif)</span></label><input type="text" id="stName" name="name" placeholder="Ex : Aya ou Aya N'Guessan"></div>
-          <div class="form-field"><label for="stPhone">Téléphone <span class="opt">(facultatif)</span></label><input type="tel" id="stPhone" name="phone" placeholder="07 00 00 00 00"></div>
+          <div class="form-field"><label for="stName">Nom <span class="opt">(prénom facultatif)</span></label><input
+              type="text" id="stName" name="name" placeholder="Ex : Aya ou Aya N'Guessan"></div>
+          <div class="form-field"><label for="stPhone">Téléphone <span class="opt">(facultatif)</span></label><input
+              type="tel" id="stPhone" name="phone" placeholder="07 00 00 00 00"></div>
         </div>
         <div class="form-field"><label for="stRole">Rôle</label>
-          <select id="stRole" name="staffRole"><option>Contrôle des billets</option><option>Responsable accueil</option><option>Communication</option><option>Logistique</option><option>Technique</option></select></div>
+          <select id="stRole" name="staffRole">
+            <option>Contrôle des billets</option>
+            <option>Responsable accueil</option>
+            <option>Communication</option>
+            <option>Logistique</option>
+            <option>Technique</option>
+          </select>
+        </div>
         <div class="form-field"><label>Événements autorisés (scan)</label>
-          <div id="stEvents" class="check-list"></div></div>
+          <div id="stEvents" class="check-list"></div>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn" data-close-modal>Annuler</button>
           <button type="submit" class="btn btn-primary">Ajouter et générer le lien</button>
@@ -801,9 +920,14 @@
     <div class="modal">
       <h3 id="inviteTitle">Accès du membre</h3>
       <div class="sub" id="inviteSub"></div>
-      <div class="access-code"><small>Identifiant personnel · affiché une seule fois</small><output id="inviteCode"></output><button type="button" class="btn btn-primary" id="inviteCopyCode">Copier l'identifiant</button></div>
-      <div class="form-field"><label>Lien de l'événement (commun à l'équipe)</label><div id="inviteLinks"></div></div>
-      <p class="org-modal-note">Le lien est commun à toute l'équipe de l'événement ; l'identifiant est propre à chaque personne. Identifiant perdu ou téléphone volé : générez un nouveau code, l'ancien appareil est déconnecté.</p>
+      <div class="access-code"><small>Identifiant personnel · affiché une seule fois</small><output
+          id="inviteCode"></output><button type="button" class="btn btn-primary" id="inviteCopyCode">Copier
+          l'identifiant</button></div>
+      <div class="form-field"><label>Lien de l'événement (commun à l'équipe)</label>
+        <div id="inviteLinks"></div>
+      </div>
+      <p class="org-modal-note">Le lien est commun à toute l'équipe de l'événement ; l'identifiant est propre à chaque
+        personne. Identifiant perdu ou téléphone volé : générez un nouveau code, l'ancien appareil est déconnecté.</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="inviteCopy">Copier le message complet</button>
         <a class="btn" id="inviteWa" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
@@ -813,6 +937,7 @@
   </div>
   <div class="toast" id="toast"></div>
 
+  <script src="../shared/finance-rules.js"></script>
   <script src="js/script.js"></script>
 </body>
 

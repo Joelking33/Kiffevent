@@ -67,7 +67,7 @@ function renderLineChart(el, data) {
       const bbox = pt.getBoundingClientRect();
       tt.style.left = (points[i][0] / w) * 100 + "%";
       tt.style.top = (points[i][1] / h) * 100 + "%";
-      tt.innerHTML = `<b>${data.labels[i]}</b><span>${data.formatValue ? data.formatValue(values[i]) : formatNumber(values[i])}</span>`;
+      tt.innerHTML = `<b>${escapeHTML(String(data.labels[i]))}</b><span>${data.formatValue ? data.formatValue(values[i]) : formatNumber(values[i])}</span>`;
       tt.classList.add("show");
     });
   });

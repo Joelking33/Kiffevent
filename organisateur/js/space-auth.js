@@ -41,8 +41,10 @@
 
   function session() { var s = read(SESSION_KEY, null); return s && (s.email || s.id) ? s : null; }
   function open(acc) {
-    write(SESSION_KEY, { id: acc.id, name: acc.name, email: acc.email, role: acc.role, organizerId: acc.organizerId || null,
-      company: acc.company || "", assignedEventIds: acc.assignedEventIds || [], at: new Date().toISOString() });
+    write(SESSION_KEY, {
+      id: acc.id, name: acc.name, email: acc.email, role: acc.role, organizerId: acc.organizerId || null,
+      company: acc.company || "", assignedEventIds: acc.assignedEventIds || [], at: new Date().toISOString()
+    });
     return session();
   }
   function accounts() { return read(ACCOUNTS_KEY, []); }
@@ -50,8 +52,10 @@
   function logActivity(user, action, details) {
     var s = read(SHARED_KEY, {}); if (!s.activityLog) s.activityLog = [];
     var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
-    s.activityLog.unshift({ user: user, action: action, details: details, device: "Espace " + ROLE.toLowerCase(), status: "Succès",
-      date: p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear(), time: p(d.getHours()) + ":" + p(d.getMinutes()), iso: d.toISOString() });
+    s.activityLog.unshift({
+      user: user, action: action, details: details, device: "Espace " + ROLE.toLowerCase(), status: "Succès",
+      date: p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear(), time: p(d.getHours()) + ":" + p(d.getMinutes()), iso: d.toISOString()
+    });
     if (s.activityLog.length > 200) s.activityLog.length = 200;
     write(SHARED_KEY, s);
   }
@@ -174,7 +178,7 @@
       if (!acc || acc.status === "DISABLED" || acc.status === "SUSPENDED" || (ROLE === "STAFF" && (acc.sv || 0) !== (s.sv || 0))) { Auth.logout(); return null; }
       s.assignedEventIds = acc.assignedEventIds || []; s.name = acc.name; write(SESSION_KEY, s); return s;
     },
-    logout: function () { try { localStorage.removeItem(SESSION_KEY); } catch (_) {} },
+    logout: function () { try { localStorage.removeItem(SESSION_KEY); } catch (_) { } },
 
     // Redirige vers la page de connexion si aucune session ; renvoie la session sinon
     guard: function (loginUrl) {
@@ -198,14 +202,18 @@
     var all = accounts();
     if (f.email && all.some(function (a) { return norm(a.email) === norm(f.email); })) throw fail("EMAIL_TAKEN", "Un compte existe déjà avec cette adresse e-mail.");
     var s = salt();
-    var acc = Object.assign({ id: extra.role[0] + Date.now().toString(36) + Math.floor(Math.random() * 99), name: String(f.name).trim().replace(/\s+/g, " "),
-      email: norm(f.email), phone: f.phone ? Validate.phoneClean(f.phone) : "", salt: s, passHash: f.password ? await hash(f.password, s) : "", createdAt: new Date().toISOString() }, extra);
+    var acc = Object.assign({
+      id: extra.role[0] + Date.now().toString(36) + Math.floor(Math.random() * 99), name: String(f.name).trim().replace(/\s+/g, " "),
+      email: norm(f.email), phone: f.phone ? Validate.phoneClean(f.phone) : "", salt: s, passHash: f.password ? await hash(f.password, s) : "", createdAt: new Date().toISOString()
+    }, extra);
     all.push(acc); write(ACCOUNTS_KEY, all);
     var sh = read(SHARED_KEY, {}); if (!sh.users) sh.users = [];
     var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
     var type = { ADMIN: "Admin", ORGANIZER: "Organisateur", STAFF: "Staff" }[acc.role];
-    sh.users.unshift({ id: "U" + Date.now().toString(36), name: acc.name, email: acc.email, phone: acc.phone, type: type, status: "Actif",
-      organization: acc.company || "", registered: p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear(), iso: d.toISOString() });
+    sh.users.unshift({
+      id: "U" + Date.now().toString(36), name: acc.name, email: acc.email, phone: acc.phone, type: type, status: "Actif",
+      organization: acc.company || "", registered: p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear(), iso: d.toISOString()
+    });
     write(SHARED_KEY, sh);
     logActivity(acc.name, "Création de compte", type + " : " + acc.name);
     return keepSession ? acc : open(acc);

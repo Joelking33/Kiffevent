@@ -15,8 +15,9 @@ button,input{font:inherit}
 button{cursor:pointer}
 .navbar{height:82px;display:flex;align-items:center;gap:35px;padding:0 clamp(22px,6vw,86px);border-bottom:1px solid #f1f1f5;background:#fff;position:sticky;top:0;z-index:20}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#111;font-size:24px;font-weight:800;white-space:nowrap}
-.logo>span:last-child span{color:var(--purple)}
-.logo-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#7b21ff,#179be8);color:#fff;transform:rotate(-12deg);font-size:20px;box-shadow:0 6px 15px #7d22ff38}
+.logo>span:last-child span{color:#1b9bf0}
+.logo-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#1b9bf0;color:#fff;font-size:20px}
+.logo-mark svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .main-nav{display:flex;align-items:center;gap:30px;margin-left:auto}
 .main-nav a{color:#272a38;text-decoration:none;font-size:13px;font-weight:500;position:relative;padding:32px 0}
 .main-nav a.active{color:#111;font-weight:700}

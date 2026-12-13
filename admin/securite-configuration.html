@@ -3,6 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sécurité & configuration · KiffEvent Admin</title>
   <link rel="icon" href="../assets/logos/kiffevent-mark-white.svg" type="image/svg+xml">
@@ -204,7 +206,8 @@
               <h3>Gestion des utilisateurs</h3><a href="utilisateurs-organisations.html" class="see-all">Voir tout ›</a>
             </div>
             <div class="tabs-row" id="sec-user-tabs" style="margin-bottom:12px;">
-              <button class="active" data-t="Tous">Tous</button><button data-t="Client">Clients</button><button data-t="Organisateur">Organisateurs</button><button data-t="Staff">Staff</button>
+              <button class="active" data-t="Tous">Tous</button><button data-t="Client">Clients</button><button
+                data-t="Organisateur">Organisateurs</button><button data-t="Staff">Staff</button>
             </div>
             <div class="search-mini" style="margin-bottom:14px;"><svg viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -255,7 +258,7 @@
                   <ul class="check-list" id="security-checklist"></ul>
                 </div>
               </div>
-              
+
             </div>
           </div>
         </div>

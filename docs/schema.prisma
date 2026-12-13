@@ -93,6 +93,7 @@ model StaffAssignment {
 
 model Event {
   id            String       @id            // slug lisible : nuit-afro-jazz-6wc8
+  lastModifiedAt DateTime?                 // verrou : pas de nouvelle modification pendant 7 jours
   organizerId   String
   organizer     User         @relation(fields: [organizerId], references: [id])
   title         String
@@ -235,9 +236,30 @@ model Favorite {
 model Payout {
   id          String   @id @default(cuid())
   organizerId String
+  withdrawalId String? @unique
   amount      Int
   createdAt   DateTime @default(now())
   createdById String
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
+model Withdrawal {
+  id          String           @id @default(cuid())
+  organizerId String
+  amount      Int              // FCFA, entier, >= 5000
+  method      String           // Wave | Orange Money | MTN MoMo | Moov Money
+  phone       String           // 10 chiffres
+  status      WithdrawalStatus @default(PENDING)
+  requestedAt DateTime         @default(now())
+  decidedAt   DateTime?
+  decidedById String?
+
+  @@index([organizerId, status])
 }
 
 model ActivityLog {

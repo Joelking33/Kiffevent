@@ -68,19 +68,40 @@ function renderPaymentMethods() {
   el.innerHTML = Object.keys(by).sort((a, b) => by[b] - by[a]).map(k => '<div class="list-card-item"><div class="lci-icon" style="background:var(--blue-100);">' + paymentIconByLabel(k) + '</div><div><div class="lci-title">' + escapeHTML(k) + '</div><div class="lci-sub">' + Math.round(by[k] / total * 100) + ' %</div></div><div class="lci-time" style="font-weight:700;">' + formatFCFA(by[k]) + "</div></div>").join("");
 }
 
-/* ---- Versements aux organisateurs : brut - commission - déjà versé = solde dû ---- */
+/* ---- Versements aux organisateurs : règles dans shared/finance-rules.js (commission, solde bloqué jusqu'à la fin de l'événement) ---- */
 function payoutData() {
-  const s = loadAdminState(); let evs = []; try { evs = JSON.parse(localStorage.getItem("kiffevent:createdEvents") || "[]"); } catch (_) {}
-  const evOrg = {}, orgs = {}; evs.forEach(e => { evOrg[e.id] = e.organizerId; if (e.organizerId && !orgs[e.organizerId]) orgs[e.organizerId] = { id: e.organizerId, name: (e.organizer && e.organizer.name) || e.organizerEmail || e.organizerId, gross: 0, paid: 0 }; });
-  const tk = {}; s.tickets.forEach(t => { tk[t.number] = evOrg[t.eventId]; });
-  s.transactions.forEach(x => { const o = orgs[tk[x.ticketNumber]]; if (o && x.status === "Réussi") o.gross += x.amount; });
-  (s.payouts || []).forEach(p => { if (orgs[p.organizerId]) orgs[p.organizerId].paid += p.amount; });
-  return Object.values(orgs).map(o => Object.assign(o, { commission: Math.round(o.gross * COMMISSION_RATE), due: Math.max(0, Math.round(o.gross * (1 - COMMISSION_RATE)) - o.paid) }));
+  let evs = []; try { evs = JSON.parse(localStorage.getItem("kiffevent:createdEvents") || "[]"); } catch (_) { }
+  const orgs = {}; evs.forEach(e => { if (e.organizerId && !orgs[e.organizerId]) orgs[e.organizerId] = { id: e.organizerId, name: (e.organizer && e.organizer.name) || e.organizerEmail || e.organizerId }; });
+  return Object.values(orgs).map(o => { const L = KiffFinance.ledger(o.id); return Object.assign(o, { gross: L.gross, commission: L.commission, paid: L.paid, blocked: L.blocked, pending: L.pending, due: L.available }); });
 }
 function renderPayouts() {
   const el = document.getElementById("payouts-list"), list = payoutData();
   if (!list.length) { el.innerHTML = emptyStateHTML("card", "Aucun organisateur", "Les soldes apparaissent avec les ventes."); return; }
-  el.innerHTML = list.map(o => '<div class="list-card-item"><div><div class="lci-title">' + escapeHTML(o.name) + '</div><div class="lci-sub">Ventes ' + formatFCFA(o.gross) + " · commission " + formatFCFA(o.commission) + " · versé " + formatFCFA(o.paid) + '</div></div><div class="lci-time" style="text-align:right"><strong>' + formatFCFA(o.due) + '</strong><br>' + (o.due > 0 ? '<button class="btn btn-sm btn-primary" data-payout="' + escapeHTML(o.id) + '" type="button">Enregistrer le versement</button>' : '<span class="lci-sub">À jour</span>') + "</div></div>").join("");
+  el.innerHTML = list.map(o => '<div class="list-card-item"><div><div class="lci-title">' + escapeHTML(o.name) + '</div><div class="lci-sub">Ventes ' + formatFCFA(o.gross) + " · commission " + formatFCFA(o.commission) + " · versé " + formatFCFA(o.paid) + '</div><div class="lci-sub">Bloqué (événements à venir) : ' + formatFCFA(o.blocked) + " · demande en cours : " + formatFCFA(o.pending) + '</div></div><div class="lci-time" style="text-align:right"><strong>' + formatFCFA(o.due) + '</strong><br><span class="lci-sub">retirable</span></div></div>').join("");
+}
+/* Demandes de retrait des organisateurs : l'admin vérifie, envoie l'argent hors plateforme, puis marque « versé » */
+function renderWithdrawals() {
+  const el = document.getElementById("withdrawals-list"); if (!el) return;
+  const pend = KiffFinance.withdrawals().filter(w => w.status === "PENDING");
+  el.innerHTML = pend.length ? pend.map(w => '<div class="list-card-item" style="flex-wrap:wrap"><div><div class="lci-title">' + escapeHTML(w.organizerName) + " · " + formatFCFA(w.amount) + '</div><div class="lci-sub">' + escapeHTML(w.method) + " · " + escapeHTML(w.phone) + " · demandé le " + escapeHTML(new Date(w.requestedAt).toLocaleDateString("fr-FR")) + '</div></div><div style="display:flex;gap:8px"><button class="btn btn-sm btn-primary" data-wd-ok="' + escapeHTML(w.id) + '" type="button">Marquer versé</button><button class="btn btn-sm" data-wd-no="' + escapeHTML(w.id) + '" type="button">Refuser</button></div></div>').join("") : emptyStateHTML("card", "Aucune demande de retrait", "");
+}
+function decideWithdrawal(id, ok) {
+  const all = KiffFinance.withdrawals(), w = all.find(x => x.id === id); if (!w || w.status !== "PENDING") return;
+  if (ok) {
+    /* contrôle de cohérence : le solde retirable (hors cette demande) doit couvrir le montant */
+    const L = KiffFinance.ledger(w.organizerId);
+    if ((L.released - L.paid) < w.amount) { showToast("Solde insuffisant : les événements concernés ne sont pas tous terminés.", "error"); return; }
+  }
+  const me = (window.SpaceAuth && SpaceAuth.session() || {}).name || "Admin";
+  const raw = JSON.parse(localStorage.getItem(KiffFinance.WITHDRAWALS_KEY) || "[]"), r = raw.find(x => x.id === id);
+  r.status = ok ? "PAID" : "REJECTED"; r.decidedAt = new Date().toISOString(); r.decidedBy = me;
+  localStorage.setItem(KiffFinance.WITHDRAWALS_KEY, JSON.stringify(raw));
+  updateAdminState(s => {
+    const p = nowParts();
+    if (ok) (s.payouts = s.payouts || []).unshift({ id: "PAY" + Date.now().toString(36), organizerId: w.organizerId, organizerName: w.organizerName, amount: w.amount, withdrawalId: w.id, date: p.date, time: p.time, iso: p.iso });
+    s.activityLog.unshift({ user: me, action: ok ? "Retrait versé" : "Retrait refusé", details: w.organizerName + " : " + formatFCFA(w.amount), device: "Espace admin", status: "Succès", date: p.date, time: p.time, iso: p.iso });
+  });
+  showToast(ok ? "Retrait marqué comme versé." : "Demande refusée.", "success"); refresh();
 }
 function exportTransactions() {
   const rows = loadAdminState().transactions; if (!rows.length) { showToast("Aucune transaction à exporter", "error"); return; }
@@ -111,7 +132,7 @@ function decideRefund(id, ok, note) {
   r.status = ok ? "APPROVED" : "REJECTED"; r.decisionNote = note || ""; r.decidedAt = new Date().toISOString(); r.decidedBy = me; saveRefunds(all);
   showToast(ok ? "Remboursement accepté : billet invalidé." : "Demande refusée.", "success"); refresh();
 }
-function refresh() { renderStats(); renderRevenueChart(); renderFinDonut(); renderTable(); renderSummary(); renderPaymentMethods(); renderRefunds(); renderPayouts(); }
+function refresh() { renderStats(); renderRevenueChart(); renderFinDonut(); renderTable(); renderSummary(); renderPaymentMethods(); renderRefunds(); renderPayouts(); renderWithdrawals(); }
 document.addEventListener("DOMContentLoaded", () => {
   refresh();
   document.getElementById("fin-export").addEventListener("click", exportTransactions);
@@ -122,12 +143,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (no) { refundRej = no.dataset.rfNo; const r = loadRefunds().find(x => x.id === refundRej); document.getElementById("refund-info").textContent = r ? r.ticketNumber + " — " + r.ownerName : ""; document.getElementById("refund-note").value = ""; refundModal.open(); }
   });
   document.getElementById("refund-form").addEventListener("submit", e => { e.preventDefault(); const n = document.getElementById("refund-note").value.trim(); if (n.length < 5) return showToast("Indiquez un motif.", "error"); decideRefund(refundRej, false, n); refundModal.close(); });
-  document.getElementById("payouts-list").addEventListener("click", e => {
-    const b = e.target.closest("[data-payout]"); if (!b) return; const o = payoutData().find(x => x.id === b.dataset.payout); if (!o || !o.due) return;
-    if (!confirm("Enregistrer un versement de " + formatFCFA(o.due) + " à " + o.name + " ?\n\nCela enregistre le virement effectué : aucun argent n'est déplacé depuis cette page.")) return;
-    updateAdminState(s => { const p = nowParts(); (s.payouts = s.payouts || []).unshift({ id: "PAY" + Date.now().toString(36), organizerId: o.id, organizerName: o.name, amount: o.due, date: p.date, time: p.time, iso: p.iso });
-      s.activityLog.unshift({ user: (window.SpaceAuth && SpaceAuth.session() || {}).name || "Admin", action: "Versement", details: o.name + " : " + formatFCFA(o.due), device: "Espace admin", status: "Succès", date: p.date, time: p.time, iso: p.iso }); });
-    showToast("Versement enregistré.", "success"); refresh();
+  const wl = document.getElementById("withdrawals-list");
+  if (wl) wl.addEventListener("click", e => {
+    const ok = e.target.closest("[data-wd-ok]"), no = e.target.closest("[data-wd-no]");
+    if (ok && confirm("Confirmez-vous avoir envoyé cet argent sur le Mobile Money de l'organisateur ?\n\nAucun argent n'est déplacé depuis cette page : elle enregistre le versement.")) decideWithdrawal(ok.dataset.wdOk, true);
+    if (no && confirm("Refuser cette demande de retrait ?")) decideWithdrawal(no.dataset.wdNo, false);
   });
   document.getElementById("txn-search").addEventListener("input", () => { finPage = 1; renderTable(); });
   document.querySelectorAll("#rev-range-tabs button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll("#rev-range-tabs button").forEach(x => x.classList.remove("active")); b.classList.add("active"); finRange = Number(b.dataset.range); renderRevenueChart(); }));

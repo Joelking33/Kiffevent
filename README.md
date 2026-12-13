@@ -31,3 +31,21 @@ La page de paiement client affiche les logos fournis dans `assets/payments/` (sv
 
 ## Connexion Google (client)
 Renseigner `googleClientId` dans `client/js/client-config.js` (identifiant OAuth « Application Web » créé sur console.cloud.google.com ; origines JavaScript autorisées = adresse du site, ex. `http://localhost:8781`). Sans identifiant, le bouton affiche un message d'explication. Le jeton Google n'est que décodé dans le front : le backend devra le vérifier (`docs/API.md`).
+
+## Page d'accueil (design « Le billet en vedette »)
+
+- Fichiers : `index.html`, `styles.css`, `script.js` (un seul de chaque). Données : `client/js/client-data.js`.
+- Animations : GSAP + ScrollTrigger, copiés en local dans `assets/vendor/` (aucun CDN, fonctionne hors ligne). Pas d'animation de progression. Désactivées si l'utilisateur demande « réduire les animations » ; la page reste lisible sans GSAP.
+- Mobile : l'en-tête n'a que le logo et le bouton menu ; « Connexion » et « S'inscrire » sont dans le menu hamburger.
+- Avis : tableau `REVIEWS` de `script.js`, défilement automatique (GSAP, pause au survol). Les 5 avis actuels sont des DONNÉES DE TEST à remplacer par de vrais avis avant la mise en ligne ; photos dans `assets/avis/`.
+- Les billets de l'accueil sont des gabarits fixes (même rendu que le billet du site), pas le module TicketDesign.
+- Filtres : catégories (re-clic = retirer), puces Tout / Ce week-end / Gratuit / Ce mois-ci, villes (re-clic = retirer).
+- Villes : affiches `assets/cities/<ville>.svg` (créées pour KiffEvent). Remplaçables par des photos : changer l'extension dans `script.js` (`CITIES`).
+- Section organisateurs : l'éditeur de billet est interactif (couleur, motif, photo, par type de billet) et le lien staff se copie.
+
+## Finances, retraits et sécurité (v. maquette)
+
+- Commission de 10 % sur chaque billet (réglable par l'admin). Les règles sont dans `shared/finance-rules.js` (organisateur et admin).
+- L'organisateur voit son solde disponible / bloqué / en cours / versé et clique sur **Effectuer un retrait**. L'argent d'un événement reste bloqué jusqu'à la fin de l'événement. L'admin valide les demandes (page Finances) et marque le versement.
+- Un événement publié modifié ne peut plus être modifié pendant 7 jours.
+- Sécurité : en-tête CSP (balise meta) sur toutes les pages, échappement des données affichées, aucun secret dans le code. Tout ce qui est vérifié dans le navigateur doit être refait côté serveur (voir `docs/API.md`, « Retraits »).
