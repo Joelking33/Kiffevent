@@ -1,6 +1,7 @@
 /* connexion.html — formulaire de connexion */
-(function () {
+(async function () {
   "use strict";
+  await ClientAPI.ready();
   const U = ClientUI, form = document.getElementById("loginForm");
   U.mountGoogle(document.getElementById("googleBox"), () => U.goAfterLogin("mes-billets.html"));
   const next = new URLSearchParams(location.search).get("next");

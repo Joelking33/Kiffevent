@@ -5,10 +5,13 @@
   var $ = function (s) { return document.querySelector(s); };
   var params = new URLSearchParams(location.search);
   var dest = A.safeNext(params.get("next"), HOME);
-  if (A.session()) { location.replace(dest); return; }
+  if (A.api) { A.init().then(function (u) { if (u) location.replace(dest); }, function () { }); }
+  else if (A.session()) { location.replace(dest); return; }
 
   var loginForm = $("#loginForm"), regForm = $("#regForm");
   if (!loginForm) return;                                  // espace Staff : accès par lien uniquement
+  var forgotForm = $("#forgotForm"), otpBox = $("#otpBox"), recBox = $("#recBox"), mfaStep = false, recMode = false;
+  if (A.api && $("#loginExtra")) $("#loginExtra").hidden = false;
   var canRegister = ROLE === "ORGANIZER" || (ROLE === "ADMIN" && !A.hasAccount());
   var firstRun = ROLE === "ADMIN" && !A.hasAccount();
 
@@ -18,7 +21,7 @@
   function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.textContent; btn.textContent = label; } else btn.textContent = btn.dataset.l || btn.textContent; }
 
   function show(which) {
-    loginForm.hidden = which !== "login"; if (regForm) regForm.hidden = which !== "reg";
+    loginForm.hidden = which !== "login"; if (regForm) regForm.hidden = which !== "reg"; if (forgotForm) forgotForm.hidden = which !== "forgot";
     var t = $("#title"), s = $("#sub"), sw = $("#switchTxt");
     if (which === "reg") { t.textContent = firstRun ? "Créer le compte administrateur" : "Créer un compte organisateur"; s.textContent = firstRun ? "Premier lancement : ce compte aura tous les droits. Il ne pourra plus être créé ensuite." : "Publiez vos événements et gérez votre billetterie."; sw.innerHTML = firstRun ? "" : 'Déjà un compte ? <button type="button" id="goLogin">Se connecter</button>'; }
     else { t.textContent = "Connexion"; s.textContent = { ADMIN: "Accès réservé à l'équipe d'administration.", ORGANIZER: "Connectez-vous à votre espace organisateur.", STAFF: "Connectez-vous avec les identifiants remis par votre organisateur." }[ROLE]; sw.innerHTML = canRegister && !firstRun ? 'Pas encore de compte ? <button type="button" id="goReg">Créer un compte</button>' : ""; }
@@ -32,9 +35,39 @@
     if (!A.Validate.email(email)) { fieldErr(loginForm, "email", A.MSG.email); bad = true; }
     if (!pw) { fieldErr(loginForm, "password", "Saisissez votre mot de passe."); bad = true; }
     if (bad) return;
+    var extra = null;
+    if (mfaStep) {
+      if (recMode) { var rc = loginForm.elements.recovery.value.trim(); if (!rc) { fieldErr(loginForm, "recovery", "Saisissez un code de secours."); return; } extra = { recovery: rc }; }
+      else { var oc = loginForm.elements.otp.value.replace(/\s/g, ""); if (!/^\d{6}$/.test(oc)) { fieldErr(loginForm, "otp", "Le code comporte 6 chiffres."); return; } extra = { otp: oc }; }
+    }
     var btn = loginForm.querySelector("button[type=submit]"); busy(btn, true, "Connexion…");
-    try { await A.login(email, pw); location.href = dest; }
-    catch (err) { banner(loginForm, err.message || "Connexion impossible."); busy(btn, false); }
+    try { await A.login(email, pw, extra); location.href = dest; }
+    catch (err) {
+      busy(btn, false);
+      if (err.code === "MFA_REQUIRED") { mfaStep = true; setMfa(false); banner(loginForm, err.message); return; }
+      banner(loginForm, err.message || "Connexion impossible.");
+    }
+  });
+  function setMfa(rec) {
+    recMode = rec; otpBox.hidden = rec; recBox.hidden = !rec; $("#goRecovery").hidden = false; $("#goRecovery").textContent = rec ? "Utiliser le code de l'application" : "Utiliser un code de secours";
+    (rec ? loginForm.elements.recovery : loginForm.elements.otp).focus();
+  }
+  $("#goRecovery").addEventListener("click", function () { setMfa(!recMode); });
+  $("#goForgot").addEventListener("click", function () { clear(forgotForm); forgotForm.elements.email.value = loginForm.elements.email.value; show("forgot"); $("#title").textContent = "Mot de passe oublié"; $("#sub").textContent = "Nous vous envoyons un code à 6 chiffres par e-mail."; $("#switchTxt").textContent = ""; });
+  $("#forgotBack").addEventListener("click", function () { $("#resetBox").hidden = true; forgotForm.querySelector("button[type=submit]").textContent = "Envoyer le code"; show("login"); });
+  forgotForm.addEventListener("submit", async function (e) {
+    e.preventDefault(); clear(forgotForm);
+    var em = forgotForm.elements.email.value, btn = forgotForm.querySelector("button[type=submit]"), step2 = !$("#resetBox").hidden;
+    if (!A.Validate.email(em)) return fieldErr(forgotForm, "email", A.MSG.email);
+    try {
+      if (!step2) { busy(btn, true, "Envoi…"); await A.forgot(em); busy(btn, false); $("#resetBox").hidden = false; btn.textContent = "Changer le mot de passe"; banner(forgotForm, "Si un compte existe pour cette adresse, un code vient d'être envoyé (valable 15 minutes).", true); return; }
+      var code = forgotForm.elements.code.value.trim(), pw = forgotForm.elements.password.value, bad = false;
+      if (!/^\d{6}$/.test(code)) { fieldErr(forgotForm, "code", "Le code comporte 6 chiffres."); bad = true; }
+      if (!A.Validate.password(pw)) { fieldErr(forgotForm, "password", A.MSG.password); bad = true; }
+      if (bad) return;
+      busy(btn, true, "Enregistrement…"); await A.resetPassword(em, code, pw); busy(btn, false);
+      $("#resetBox").hidden = true; btn.textContent = "Envoyer le code"; loginForm.elements.email.value = em; loginForm.elements.password.value = ""; show("login"); banner(loginForm, "Mot de passe modifié. Connectez-vous avec le nouveau.", true);
+    } catch (err) { busy(btn, false); banner(forgotForm, err.message || "Opération impossible."); }
   });
 
   if (regForm) regForm.addEventListener("submit", async function (e) {

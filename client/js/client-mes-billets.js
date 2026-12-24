@@ -1,6 +1,7 @@
 /* mes-billets.html — billets de l'utilisateur connecté (même stockage que l'Admin et le Staff) */
-(function () {
+(async function () {
   "use strict";
+  await ClientAPI.ready();
   const U = ClientUI, esc = U.esc, list = document.getElementById("mbList");
   if (!U.requireAuth()) return;
   let tickets = [], refunds = [], filter = "all";
@@ -25,7 +26,7 @@
           '<div class="mb-meta">' + U.icon("pin") + "<span>" + esc(ev.place) + "</span></div>" : "") +
         '<div class="mb-meta">' + U.icon("ticket") + "<span>" + esc(t.ticketType) + " — " + esc(t.participantName) + "</span></div>" +
         '<div class="mb-num">' + esc(t.number) + "</div>" +
-        '<div class="mb-actions"><button class="u-btn" type="button" data-qr="' + esc(t.number) + '"' + (t.status === "REFUNDED" ? " disabled" : "") + ">" + U.icon("qr") + "Afficher le QR code</button>" +
+        '<div class="mb-actions"><button class="u-btn" type="button" data-qr="' + esc(t.number) + '"' + (t.status === "REFUNDED" || (KiffAPI.isApi() && !t.qr) ? " disabled" : "") + ">" + U.icon("qr") + "Afficher le QR code</button>" +
         (ev ? '<a class="u-btn ghost" href="evenement.html?id=' + encodeURIComponent(ev.id) + '">Voir l\'événement</a>' : "") + "</div>" + extraActions(t, v) + "</div></article>";
     }).join("") + "</div>";
     list.querySelectorAll("[data-ics]").forEach(b => b.addEventListener("click", () => { const t = tickets.find(x => x.number === b.dataset.ics); if (t && t.event) U.downloadIcs(t.event, t); }));
@@ -67,7 +68,19 @@
     const ev = t.event || {};
     return TicketDesign.html({ design: t.design, status: t.status,
       event: { title: t.eventTitle, dateISO: ev.dateISO, time: ev.time, place: ev.place, organizer: ev.organizer && ev.organizer.name, type: ev.type },
-      ticket: { typeName: t.ticketType, participant: t.participantName, number: t.number, price: t.price }, qr: U.qrSvg(t.number, 200) });
+      ticket: { typeName: t.ticketType, participant: t.participantName, number: t.number, price: t.price }, qr: U.qrSvg(t.qr || t.number, 200) });
+  }
+  /* Les images de l'API (URL http) ne se chargent pas dans un SVG rasterisé : on les remplace par des data-URL. */
+  async function inlineApiImages(markup) {
+    if (!KiffAPI.isApi() || !KiffAPI.base) return markup;
+    const re = new RegExp(KiffAPI.base.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + "/images/[a-z0-9]{20,40}", "g");
+    const urls = [...new Set(markup.match(re) || [])];
+    for (const u of urls) {
+      const blob = await (await fetch(u)).blob();
+      const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+      markup = markup.split(u).join(data);
+    }
+    return markup;
   }
   /* Billet complet en PNG : le HTML du billet (styles inclus, images en data-URL) est rasterisé via un SVG foreignObject. */
   async function ticketPng(el, number) {
@@ -80,7 +93,8 @@
     host.innerHTML = el.outerHTML; document.body.appendChild(host);
     const h = Math.ceil(host.firstElementChild.getBoundingClientRect().height) + 24;
     const markup = new XMLSerializer().serializeToString(host.firstElementChild); host.remove();
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;padding:6px 12px 18px 6px;box-sizing:border-box;background:#fff;font-family:Inter,system-ui,sans-serif"><style>' + css.replace(/</g, "\\3c ") + '</style>' + markup + '</div></foreignObject></svg>';
+    const markup2 = await inlineApiImages(markup);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;padding:6px 12px 18px 6px;box-sizing:border-box;background:#fff;font-family:Inter,system-ui,sans-serif"><style>' + css.replace(/</g, "\\3c ") + '</style>' + markup2 + '</div></foreignObject></svg>';
     const img = new Image();
     await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
     const cv = document.createElement("canvas"); cv.width = W * scale; cv.height = h * scale;

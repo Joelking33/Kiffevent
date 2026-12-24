@@ -194,6 +194,17 @@ function computeTotals(state) {
   };
 }
 
+/* ---------------- Mode API : aides communes ---------------- */
+function isApiMode() { return !!(window.KiffAPI && KiffAPI.isApi()); }
+/* Exécute fn quand la page est prête ; en mode API, seulement après confirmation de session par le serveur. */
+function whenReady(fn) {
+  const go = () => { if (isApiMode() && window.SpaceAuth && SpaceAuth.ready) SpaceAuth.ready.then(fn); else fn(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+}
+function fmtDateIso(iso) { if (!iso) return "—"; const d = new Date(iso); return isNaN(d) ? "—" : pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+function fmtTimeIso(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+function apiErrorText(e) { return (e && e.message) || "Une erreur est survenue."; }
+
 /* ---------------- UI utilitaires ---------------- */
 function showToast(message, type) {
   let wrap = document.querySelector(".toast-wrap");

@@ -216,3 +216,31 @@ Le billet affiché (Mes billets, PDF) est généré par le front à partir d'un 
 | `GET /tickets/mine` | chaque billet renvoie `design` (celui mémorisé à l'achat) en plus de ses champs. |
 
 Règle : à l'achat, `Ticket.designId` = design courant du type d'événement ; il ne change plus ensuite, sauf `apply-to-sold`. Les e-mails et PDF générés côté serveur doivent utiliser le même design (rendu HTML identique à `window.TicketDesign.html`).
+
+
+---
+
+## 10. Routes réellement implémentées (backend/)
+
+Erreurs : `{ "error": { "code", "message", ... } }`. Session : cookie `ke_sid`. Les actions modifiantes exigent un en-tête `Origin` autorisé.
+
+**Comptes** — `POST /auth/register`, `/auth/register-organizer`, `/auth/login` (`role`), `/auth/google`, `/auth/logout`, `/auth/forgot`, `/auth/reset`, `POST /admin/bootstrap` ; `GET|PATCH /me`, `POST /me/password`, `DELETE /me`, `GET /me/export`.
+
+**Public** — `GET /events` (`cat, q, city, sort, page, limit`), `GET /events/:id` (avec `remaining` par catégorie).
+
+**Organisateur** — `GET|POST /organizer/events`, `PATCH|DELETE /organizer/events/:id` (`409 EDIT_LOCKED {until}`, `PLACES_TOO_LOW`, `TYPE_HAS_SALES`), `POST …/submit|unpublish|cancel`, `POST …/staff-link`, `GET|POST|PATCH|DELETE /organizer/staff[/:id]`, `POST /organizer/staff/:id/reset-code`, `GET|POST|DELETE /organizer/events/:id/promo-codes`, `GET /organizer/finance`, `POST /organizer/withdrawals`, `GET /organizer/payments`, `GET /organizer/payments.csv`.
+
+**Client** — `POST /orders`, `GET /orders/:number`, `GET /me/orders`, `GET /me/tickets`, `GET /tickets/:id`, `POST /tickets/:id/transfer`, `POST /tickets/:id/refund-request`.
+
+**Paiement** — `POST /payments/webhook` (en-têtes `X-KE-Timestamp`, `X-KE-Signature` = HMAC-SHA256 hex de `"<timestamp>." + corps brut`, tolérance 5 min, `eventId` idempotent), `POST /payments/dev/simulate` (hors production).
+
+**Staff** — `POST /staff/access {token, code}`, `GET /staff/events`, `POST /staff/scan {eventId, qr}` → `{result:"OK"}` ou `{result:"REFUSED", code: INVALID | WRONG_EVENT | ALREADY_USED | NOT_VALID | EVENT_CLOSED}`.
+
+**Admin** — `GET /admin/events`, `POST /admin/events/:id/approve|reject|suspend|resume`, `GET /admin/withdrawals`, `POST /admin/withdrawals/:id/pay|reject`, `GET /admin/finance`, `GET|PUT /admin/settings` (commission 0–30 %, ventes futures), `GET /admin/refunds`, `POST /admin/refunds/:id/approve|reject`, `GET /admin/users`, `PATCH /admin/users/:id`, `GET /admin/activity`.
+
+**Ajouts (sécurité, images, designs)**
+- Double authentification : `POST /me/mfa/setup {password}` → `{secret, otpauthUrl}` ; `POST /me/mfa/enable {code}` → `{recoveryCodes[8]}` (affichés une seule fois) ; `POST /me/mfa/disable {password, code}`. Connexion : `POST /auth/login {…, otp}` ou `{…, recovery}` ; sans code → `401 MFA_REQUIRED`. Un administrateur sans 2FA reçoit `403 MFA_SETUP_REQUIRED` sur `/admin/*` (production). `POST /admin/withdrawals/:id/pay {otp}` exige un code neuf si la 2FA est active (`401 OTP_REQUIRED`).
+- Images : `POST /uploads/image` (corps brut `image/jpeg|png|webp`, 3 Mo max) → `{url}` ; `GET /images/:id`. Les champs image des événements et des designs acceptent aussi une *data URL* (convertie côté serveur) ; toute URL externe est refusée.
+- Design des billets : `GET|PUT /organizer/events/:id/design` — `{mode:"ALL"|"PER_TYPE", all, byType:{ticketTypeId: design}}`, design = `{color, pattern, label, showPrice, image, imageTint, stubMode, stubImage}`. Chaque `PUT` crée une nouvelle version ; les billets déjà vendus gardent l'ancienne.
+- `GET /me/tickets` et `GET /orders/:number` renvoient `design` (figé à l'achat) et `qr` (uniquement pour un billet `VALID`).
+- `GET /health`, `GET /ready` (vérifie la base).

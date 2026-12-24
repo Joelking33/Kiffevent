@@ -16,8 +16,8 @@
       req.hidden = true; reset.hidden = false;
       document.getElementById("au-sub").textContent = "Si un compte existe pour " + email + ", un code de réinitialisation a été préparé. Il est valable 15 minutes.";
       const b = document.getElementById("demoBanner");
-      b.hidden = false;
-      b.textContent = r.demoCode ? "Mode démonstration (sans serveur d'e-mail) : votre code est " + r.demoCode + "." : "Mode démonstration : aucun compte ne correspond à cette adresse.";
+      b.hidden = KiffAPI.isApi();
+      if (!KiffAPI.isApi()) b.textContent = r.demoCode ? "Mode démonstration (sans serveur d'e-mail) : votre code est " + r.demoCode + "." : "Mode démonstration : aucun compte ne correspond à cette adresse.";
       document.getElementById("code").focus();
     } catch (err) { U.busy(btn, false); U.formBanner(req, err.message, "bad"); }
   });

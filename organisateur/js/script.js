@@ -19,7 +19,9 @@
   function readable(h) { var n = 0; while (contrastWhite(h) < 4.5 && n++ < 20) h = darken(h, .08); return h; }
 
   var TINTS = ["none", "dark", "color"], STUBS = ["photo", "color", "image2"];
-  function okImg(v) { return typeof v === "string" && v.length < 450000 && IMG_RE.test(v) ? v : null; }
+  // data URL (mode démo / image fraîchement choisie) ou image hébergée par l'API KiffEvent (KiffAPI.base + "/images/<id>")
+  function ownImg(v) { var b = window.KiffAPI && KiffAPI.base; return !!b && typeof v === "string" && v.length < 200 && v.indexOf(b + "/images/") === 0 && /^[a-z0-9]{10,40}$/i.test(v.slice(b.length + 8)); }
+  function okImg(v) { return typeof v === "string" && ((v.length < 450000 && IMG_RE.test(v)) || ownImg(v)) ? v : null; }
   function clean(d, fallbackLabel) {
     d = d || {};
     var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color, img = okImg(d.image), img2 = okImg(d.stubImage);
@@ -354,10 +356,12 @@
    Stockage partagé : kiffevent:createdEvents (lu par la page client),
    kiffevent_admin_state_v2 (billets/transactions écrits par le client, scannés par le staff).
    ========================================================================== */
-(function () {
+(async function () {
   "use strict";
   var A = window.SpaceAuth, O = window.__org;
   if (!A || !O) return;
+  var API = !!A.api;
+  if (API) { try { await A.init(); } catch (e) { O.showToast(e.message); return; } }
   var me = A.guard("connexion.html");
   if (!me) return;
 
@@ -372,15 +376,58 @@
   function pad(n) { return String(n).padStart(2, "0"); }
   function fmtDate(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
 
+  /* ---------- Mode API : cache des données serveur (rien n'est stocké dans le navigateur) ---------- */
+  var D = { events: [], staff: [], payments: [], finance: null, promos: {}, designs: {} }, linkCache = {}, pending = 0, loaderEl = null;
+  function loading(d) {
+    pending += d;
+    if (!loaderEl) { loaderEl = document.createElement("div"); loaderEl.setAttribute("role", "status"); loaderEl.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:60;background:#14296b;color:#fff;padding:6px 12px;border-radius:999px;font-size:12px;opacity:.92;display:none"; loaderEl.textContent = "Chargement…"; document.body.appendChild(loaderEl); }
+    loaderEl.style.display = pending > 0 ? "block" : "none";
+  }
+  async function api(m, path, body) {
+    loading(1);
+    try { return await KiffAPI[m](path, body); }
+    catch (e) { if (e.status === 401 && e.code === "AUTH") location.href = "connexion.html"; throw e; }
+    finally { loading(-1); }
+  }
+  function errMsg(e) {
+    if (e && e.fields && e.fields.length) { var seen = {}, out = []; e.fields.forEach(function (f) { if (f.message && !seen[f.message]) { seen[f.message] = 1; out.push(f.message); } }); if (out.length) return out.join(" "); }
+    return (e && e.message) || "Une erreur est survenue.";
+  }
+  function adaptEvent(a) {
+    var d = new Date(a.startsAt);
+    return {
+      id: a.id, title: a.title, type: a.type, cat: a.category, description: String(a.description || "").split(/\n{2,}/).filter(Boolean),
+      dateISO: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), time: pad(d.getHours()) + "h" + pad(d.getMinutes()), startsAt: a.startsAt,
+      place: a.place, city: a.city || "", contactEmail: a.contactEmail, contactPhone: a.contactPhone, image: a.imageUrl || "",
+      status: a.status, reviewStatus: a.reviewStatus, rejectReason: a.rejectReason || "", lastModifiedAt: a.lastModifiedAt, editLockedUntil: a.editLockedUntil || null, ended: !!a.ended,
+      tickets: (a.ticketTypes || []).map(function (t) { return { id: t.id, name: t.name, price: t.price, desc: t.description || "", color: t.color || "", remaining: t.places, left: t.remaining }; }),
+      sold: a.sold || 0, used: a.used || 0, revenue: a.revenue || 0, organizer: { name: (a.organizer && a.organizer.name) || me.company || me.name }
+    };
+  }
+  function adaptStaff(x) { return { id: x.id, name: x.name, staffRole: x.staffRole, status: x.status === "SUSPENDED" ? "DISABLED" : "ACTIVE", assignedEventIds: x.eventIds || [], phone: "" }; }
+  async function load() {
+    var r = await Promise.all([api("get", "/organizer/events"), api("get", "/organizer/staff"), api("get", "/organizer/payments"), api("get", "/organizer/finance")]);
+    D.events = r[0].events.map(adaptEvent); D.staff = r[1].staff.map(adaptStaff); D.payments = r[2].payments; D.finance = r[3];
+    var p = {}, g = {};
+    await Promise.all(D.events.map(function (e) {
+      return Promise.all([
+        api("get", "/organizer/events/" + encodeURIComponent(e.id) + "/promo-codes").then(function (x) { p[e.id] = x.promoCodes; }, function () { p[e.id] = []; }),
+        (dz.dirty && dz.evId === e.id && D.designs[e.id]) ? 0 : api("get", "/organizer/events/" + encodeURIComponent(e.id) + "/design").then(function (x) { g[e.id] = x; }, function () { })
+      ]);
+    }));
+    D.promos = p; Object.keys(g).forEach(function (k) { D.designs[k] = g[k]; });
+  }
+  async function reload() { try { await load(); } catch (e) { toast(errMsg(e)); return; } refreshAll(); }
+
   /* ---------- Identité ---------- */
   $("#orgAvatar").textContent = initials(me.name);
   $("#orgName").textContent = me.name;
   $("#orgRole").textContent = me.company || "Organisateur";
-  $("#logoutBtn").addEventListener("click", function () { A.logout(); location.href = "connexion.html"; });
+  $("#logoutBtn").addEventListener("click", function () { Promise.resolve(A.logout()).then(function () { location.href = "connexion.html"; }); });
   var chip = $(".user-chip"); if (chip) chip.title = me.email;
 
   /* ---------- Accès aux données ---------- */
-  function myEvents() { return rd(EK, []).filter(function (e) { return e.organizerId === me.id; }); }
+  function myEvents() { return API ? D.events : rd(EK, []).filter(function (e) { return e.organizerId === me.id; }); }
   function saveEvent(ev) {
     var all = rd(EK, []), i = all.findIndex(function (e) { return e.id === ev.id; });
     if (i >= 0) all[i] = ev; else all.push(ev);
@@ -392,11 +439,24 @@
     var p = ev.dateISO.split("-"), t = /(\d{1,2})h(\d{2})?/.exec(ev.time || "") || [];
     return new Date(+p[0], +p[1] - 1, +p[2], +t[1] || 0, +t[2] || 0).getTime();
   }
-  function isEnded(ev) { return Date.now() > startMs(ev) + 8 * 3600e3; }
+  function isEnded(ev) { return API ? !!ev.ended : Date.now() > startMs(ev) + 8 * 3600e3; }
   function totalPlaces(ev) { return ev.tickets.reduce(function (n, t) { return n + (t.remaining || 0); }, 0); }
 
   // Ventes d'un ensemble d'événements
+  function computeApi() {
+    var evs = D.events, per = {}, tx = [], tickets = [], revenue = 0, refunds = 0, commission = 0;
+    evs.forEach(function (e) { var by = {}; e.tickets.forEach(function (t) { by[t.name] = Math.max(0, t.remaining - t.left); }); per[e.id] = { sold: e.sold, used: e.used, revenue: e.revenue, byType: by }; });
+    D.payments.forEach(function (p) {
+      var d = p.confirmedAt ? new Date(p.confirmedAt) : null, ok = p.status === "SUCCESS";
+      tx.push({ date: d ? pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() : "", time: d ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "", iso: p.confirmedAt || "", ref: p.ref, ticketNumber: p.ticket, participantName: p.buyer, eventTitle: p.event, ticketType: p.type, amount: p.amount, method: p.method, status: ok ? "Réussi" : "Remboursé" });
+      tickets.push({ number: p.ticket, iso: p.confirmedAt || "", status: ok ? "VALID" : "REFUNDED" });
+      if (ok) { revenue += p.amount; commission += p.commission; } else refunds += p.amount;
+    });
+    var sold = 0; evs.forEach(function (e) { sold += e.sold; });
+    return { events: evs, tickets: tickets, tx: tx, per: per, revenue: revenue, refunds: refunds, commission: commission, sold: sold };
+  }
   function compute() {
+    if (API) return computeApi();
     var evs = myEvents(), ids = {}, sh = shared();
     evs.forEach(function (e) { ids[e.id] = true; });
     var tickets = sh.tickets.filter(function (t) { return ids[t.eventId]; });
@@ -422,8 +482,8 @@
   function status(ev) {
     if (ev.status === "CANCELLED") return { key: "archive", text: "Annulé", pill: "pill-red" };
     if (ev.status === "SUSPENDED") return { key: "archive", text: "Suspendu", pill: "pill-red" };
-    if (ev.status === "DRAFT") return { key: "brouillon", text: "Brouillon", pill: "pill-gray" };
     if (ev.reviewStatus === "REJECTED") return { key: "brouillon", text: "Refusé", pill: "pill-red" };
+    if (ev.status === "DRAFT") return { key: "brouillon", text: "Brouillon", pill: "pill-gray" };
     if (ev.reviewStatus !== "APPROVED") return { key: "brouillon", text: "En attente de validation", pill: "pill-orange" };
     if (isEnded(ev)) return { key: "archive", text: "Terminé", pill: "pill-gray" };
     return { key: "publie", text: "Publié", pill: "pill-green" };
@@ -483,10 +543,26 @@
     var pg = $(".page.active"); if (pg && pg.getAttribute("data-page") === "events") { $("#eventSearch").value = this.value; query = this.value.trim().toLowerCase(); renderEvents(); }
   });
 
+  function lockMsg(ev) { return ev.editLockedUntil ? "Cet événement a été modifié récemment. Une nouvelle modification sera possible le " + new Date(ev.editLockedUntil).toLocaleDateString("fr-FR") + "." : ""; }
+  async function eventActionApi(act, ev, p) {
+    var path = "/organizer/events/" + encodeURIComponent(ev.id);
+    try {
+      if (act === "edit") { var lk = lockMsg(ev); if (lk) return toast(lk); return openEventForm(ev); }
+      if (act === "submit") { await api("post", path + "/submit"); toast("Événement soumis à l'administration pour validation."); }
+      if (act === "unpublish") { await api("post", path + "/unpublish"); toast("Événement retiré de la vente."); }
+      if (act === "delete") { if (!confirm("Supprimer définitivement « " + ev.title + " » ?")) return; await api("del", path); toast("Événement supprimé."); }
+      if (act === "cancel") {
+        if (!confirm("Annuler « " + ev.title + " » ?\n\nLes " + p.sold + " billet(s) vendu(s) seront marqués remboursés et ne seront plus valables à l'entrée.")) return;
+        await api("post", path + "/cancel"); toast("Événement annulé, billets remboursés.");
+      }
+    } catch (err) { toast(errMsg(err)); }
+    await reload();
+  }
   $("#eventsTableBody").addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b) return;
     var ev = myEvents().find(function (x) { return x.id === b.dataset.id; }); if (!ev) return;
     var act = b.dataset.act, p = compute().per[ev.id];
+    if (API) return eventActionApi(act, ev, p);
     if (act === "edit") { var lk = KF && KF.editLockMessage(ev); if (lk) return toast(lk); return openEventForm(ev); }
     if (act === "submit") { ev.status = "PUBLISHED"; ev.reviewStatus = ev.reviewStatus === "APPROVED" ? "APPROVED" : "PENDING"; ev.rejectReason = ""; ev.updatedAt = new Date().toISOString(); saveEvent(ev); toast("Événement soumis à l'administration pour validation."); }
     if (act === "unpublish") { ev.status = "DRAFT"; ev.reviewStatus = "NONE"; ev.updatedAt = new Date().toISOString(); saveEvent(ev); toast("Événement retiré de la vente."); }
@@ -525,6 +601,7 @@
       $("#evPlace").value = ev.place; $("#evCity").value = ev.city || ""; $("#evEmail").value = ev.contactEmail || ""; $("#evPhone").value = ev.contactPhone || "";
       if (ev.image && ev.image.indexOf("data:image/svg") !== 0) { imageData = ev.image; prev.innerHTML = '<img src="' + esc(ev.image) + '" alt="Aperçu">'; }
       ev.tickets.forEach(function (t) { var r = O.addCategoryRow(t.name); r.dataset.tid = t.id; r.querySelector(".cat-price").value = t.price; r.querySelector(".cat-places").value = t.remaining; });
+      if (API) $all(".chip", $("#categorySuggestions")).forEach(function (c) { if (ev.tickets.some(function (t) { return t.name === c.getAttribute("data-cat"); })) c.classList.add("chip-disabled"); });
     } else { $("#evEmail").value = me.email; }
     updateTotal(); O.openModal("#createEventModal");
   }
@@ -540,6 +617,7 @@
       img.onload = function () {
         var k = Math.min(1, 900 / img.width), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); imageData = c.toDataURL("image/jpeg", 0.8);
+        if (API) for (var q = 0.7; imageData.length > 650000 && q > 0.3; q -= 0.1) imageData = c.toDataURL("image/jpeg", q);   // l'API accepte au plus ~700 000 caractères
         $("#eventImagePreview").innerHTML = '<img src="' + imageData + '" alt="Aperçu">';
       };
       img.src = rdr.result;
@@ -549,7 +627,7 @@
 
   var submitMode = "DRAFT";
   $all("#createEventForm button[type=submit]").forEach(function (b) { b.addEventListener("click", function () { submitMode = b.dataset.mode; }); });
-  form.addEventListener("submit", function (e) {
+  form.addEventListener("submit", async function (e) {
     e.preventDefault(); clearInvalid();
     var title = $("#evTitle").value.trim(), type = $("#evType").value, date = $("#evDate").value, time = $("#evTime").value, place = $("#evPlace").value.trim();
     var email = $("#evEmail").value.trim(), phone = $("#evPhone").value.trim();
@@ -569,20 +647,22 @@
       var r = rows[i], nm = r.querySelector(".cat-name"), pr = r.querySelector(".cat-price"), pl = r.querySelector(".cat-places");
       var name = nm.value.trim(), price = Number(pr.value), places = Number(pl.value);
       if (!name) return fe("Chaque catégorie doit avoir un nom.", nm);
+      if (API && name.length < 2) return fe("Le nom d'une catégorie comporte au moins 2 caractères.", nm);
       if (names[name.toLowerCase()]) return fe("Deux catégories portent le même nom : « " + name + " ».", nm);
       names[name.toLowerCase()] = 1;
       if (pr.value === "" || !Number.isInteger(price) || price < 0) return fe("Prix invalide pour « " + name + " » (entier en FCFA, 0 = gratuit).", pr);
       if (!Number.isInteger(places) || places < 1) return fe("Nombre de places invalide pour « " + name + " ».", pl);
       var sold = per.byType[name] || 0;
       if (places < sold) return fe("« " + name + " » : " + sold + " billet(s) déjà vendu(s), vous ne pouvez pas descendre sous ce nombre.", pl);
-      var id = r.dataset.tid || slug(name) || ("cat" + i);
-      tickets.push({ id: id, name: name, price: price, desc: "", color: COLORS[i % COLORS.length], remaining: places });
+      var id = r.dataset.tid || slug(name) || ("cat" + i), old = editing && r.dataset.tid ? editing.tickets.filter(function (t) { return t.id === r.dataset.tid; })[0] : null;
+      tickets.push({ id: id, name: name, price: price, desc: old ? old.desc : "", color: old && old.color ? old.color : COLORS[i % COLORS.length], remaining: places, isNew: !r.dataset.tid });
     }
     if (editing) {
       var sold2 = per.byType, kept = {}; tickets.forEach(function (t) { kept[t.name] = 1; });
       for (var k in sold2) if (sold2[k] && !kept[k]) return fe("La catégorie « " + k + " » a des billets vendus : elle ne peut pas être supprimée.");
     }
     if (editing && submitMode === "DRAFT" && per.sold > 0) return fe("Des billets sont déjà vendus : l'événement ne peut pas repasser en brouillon.");
+    if (API) return saveEventApi({ title: title, type: type, date: date, time: time, place: place, email: email, phone: phone, tickets: tickets });
     if (editing && KF && KF.editLockMessage(editing)) return fe(KF.editLockMessage(editing));
     var now = new Date().toISOString(), base = editing || {};
     var ev = Object.assign({}, base, {
@@ -606,6 +686,39 @@
     refreshAll();
   });
 
+  // Enregistrement via l'API : les règles (verrou 7 jours, places minimales, catégories vendues…) sont appliquées PAR LE SERVEUR.
+  async function saveEventApi(v) {
+    var desc = $("#evDesc").value.split(/\n{2,}/).map(function (x) { return x.trim(); }).filter(Boolean).join("\n\n");
+    if (desc.length < 10) return fe("Décrivez l'événement (10 caractères minimum).", $("#evDesc"));
+    var tm = /^(\d{2}):(\d{2})$/.exec(v.time), dp = v.date.split("-");
+    var startsAt = new Date(+dp[0], +dp[1] - 1, +dp[2], +tm[1], +tm[2]).toISOString();
+    var body = { title: v.title, type: v.type, category: CAT_MAP[v.type] || "Autres", description: desc, startsAt: startsAt, place: v.place, contactEmail: v.email, contactPhone: v.phone,
+      ticketTypes: v.tickets.map(function (t) { var o = { name: t.name, price: t.price, places: t.remaining }; if (t.desc) o.description = t.desc; if (/^#[0-9a-f]{6}$/i.test(t.color)) o.color = t.color; if (!t.isNew) o.id = t.id; return o; }) };
+    var city = $("#evCity").value.trim(); if (city || (editing && editing.city)) body.city = city;
+    if (imageData) body.imageUrl = imageData; else if (editing && editing.image) body.imageUrl = null;
+    var btns = $all("#createEventForm button[type=submit]"); btns.forEach(function (b) { b.disabled = true; });
+    try {
+      var saved;
+      if (editing) {
+        var cur = editing;
+        if (body.title === cur.title) delete body.title; if (body.type === cur.type) delete body.type; if (body.category === cur.cat) delete body.category;
+        if (body.description === cur.description.join("\n\n")) delete body.description; if (body.startsAt && new Date(body.startsAt).getTime() === new Date(cur.startsAt).getTime()) delete body.startsAt;
+        if (body.place === cur.place) delete body.place; if (body.city === cur.city) delete body.city; if (body.contactEmail === cur.contactEmail) delete body.contactEmail; if (A.Validate.phoneClean(body.contactPhone) === A.Validate.phoneClean(cur.contactPhone)) delete body.contactPhone;
+        if (body.imageUrl === cur.image || (body.imageUrl === null && !cur.image)) delete body.imageUrl;
+        saved = (await api("patch", "/organizer/events/" + encodeURIComponent(cur.id), body)).event;
+        if (submitMode === "PUBLISH" && saved.status === "DRAFT") await api("post", "/organizer/events/" + encodeURIComponent(cur.id) + "/submit");
+        else if (submitMode === "DRAFT" && saved.status === "PUBLISHED") await api("post", "/organizer/events/" + encodeURIComponent(cur.id) + "/unpublish");
+      } else {
+        if (submitMode === "PUBLISH") body.submit = true;
+        saved = (await api("post", "/organizer/events", body)).event;
+      }
+    } catch (err) { btns.forEach(function (b) { b.disabled = false; }); return fe(errMsg(err)); }
+    btns.forEach(function (b) { b.disabled = false; });
+    O.closeModal($("#createEventForm button[data-close-modal]")); var wasApproved = editing && editing.reviewStatus === "APPROVED"; editing = null;
+    toast(submitMode === "PUBLISH" ? (wasApproved ? "Modifications enregistrées." : "Événement soumis à l'administration pour validation.") : "Brouillon enregistré.");
+    await reload();
+  }
+
   /* ---------- Staff ---------- */
   var staffForm = $("#addStaffForm"), editingStaff = null;
   function se(msg, input) { var b = $("#staffFormError"); b.hidden = !msg; b.textContent = msg || ""; if (input) { input.setAttribute("aria-invalid", "true"); input.focus(); } }
@@ -617,6 +730,7 @@
     editingStaff = m || null; staffForm.reset(); se(""); $all("[aria-invalid]", staffForm).forEach(function (i) { i.removeAttribute("aria-invalid"); });
     $("#addStaffModal h3").textContent = m ? "Modifier le membre" : "Ajouter un membre";
     staffForm.querySelector("button[type=submit]").textContent = m ? "Enregistrer" : "Ajouter et générer l'identifiant";
+    if (API) { $("#stPhone").closest(".form-field").style.display = "none"; $("#stName").disabled = !!m; }
     if (m) { $("#stName").value = m.name; $("#stPhone").value = m.phone || ""; $("#stRole").value = m.staffRole || "Contrôle des billets"; }
     staffEventsBox(m ? m.assignedEventIds : []);
     O.openModal("#addStaffModal");
@@ -625,7 +739,8 @@
 
   var lastMsg = "";
   var COPY_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
-  function linkBox(url) { return '<div class="linkbox"><input type="text" readonly value="' + esc(url) + '" onclick="this.select()" aria-label="Lien"><button type="button" class="copy-btn" data-url="' + esc(url) + '">' + COPY_ICO + 'Copier</button></div>'; }
+  function linkBox(url) { return '<div class="linkbox"><input type="text" readonly value="' + esc(url) + '" aria-label="Lien"><button type="button" class="copy-btn" data-url="' + esc(url) + '">' + COPY_ICO + 'Copier</button></div>'; }
+  document.addEventListener("click", function (e) { if (e.target.matches && e.target.matches(".linkbox input")) e.target.select(); });   // (pas de onclick en ligne : la CSP l'interdit)
   document.addEventListener("click", function (e) { var b = e.target.closest(".copy-btn"); if (!b || !b.dataset.url) return; copyText(b.dataset.url, "Lien copié."); b.classList.add("done"); b.lastChild.textContent = "Copié"; setTimeout(function () { b.classList.remove("done"); b.lastChild.textContent = "Copier"; }, 1600); });
   function copyText(t, ok) { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(ok); }, function () { toast("Copie impossible : sélectionnez le texte manuellement."); }); }
   function showAccess(m, code) {
@@ -633,27 +748,36 @@
     $("#inviteTitle").textContent = "Accès de " + m.name;
     $("#inviteSub").textContent = evs.length ? "Remettez-lui son identifiant et le lien de l'événement." : "Ce membre n'est affecté à aucun événement : modifiez-le pour lui en affecter un.";
     $("#inviteCode").textContent = code;
-    var links = evs.map(function (e) { return { t: e.title, l: A.eventLink(e.id) }; });
-    $("#inviteLinks").innerHTML = links.length ? links.map(function (x) { return '<div class="invite-ev">' + esc(x.t) + '</div>' + linkBox(x.l); }).join("") : '<span class="tbl-sub">Aucun événement affecté</span>';
+    var links = evs.map(function (e) { return { t: e.title, l: API ? (linkCache[e.id] || "") : A.eventLink(e.id) }; }).filter(function (x) { return x.l || !API; });
+    $("#inviteLinks").innerHTML = links.length ? links.map(function (x) { return '<div class="invite-ev">' + esc(x.t) + '</div>' + linkBox(x.l); }).join("") : '<span class="tbl-sub">' + (API && evs.length ? "Le lien de scan se génère dans « Lien de scan par événement » (en générer un nouveau invalide l'ancien)." : "Aucun événement affecté") + '</span>';
     $("#inviteCopyCode").onclick = function () { copyText(code, "Identifiant copié."); };
     lastMsg = "Bonjour " + m.name + ", voici votre accès pour contrôler les billets (KiffEvent).\n" + links.map(function (x) { return "Événement « " + x.t + " » : " + x.l; }).join("\n") + "\nVotre identifiant personnel : " + code + "\nOuvrez le lien, saisissez l'identifiant, puis scannez. Ne le partagez pas.";
-    var ph = m.phone ? "225" + String(m.phone).replace(/\D/g, "").replace(/^225/, "") : "";
+    var ph = m.phone && !API ? "225" + String(m.phone).replace(/\D/g, "").replace(/^225/, "") : "";
     $("#inviteWa").href = "https://wa.me/" + ph + "?text=" + encodeURIComponent(lastMsg);
     O.openModal("#inviteModal");
   }
   $("#inviteCopy").addEventListener("click", function () { copyText(lastMsg, "Message copié."); });
+  // Mode API : le code personnel n'est montré qu'une fois ; on l'efface de la page dès que la fenêtre se ferme.
+  if (API) new MutationObserver(function () {
+    if (!$("#inviteModal").classList.contains("open")) { $("#inviteCode").textContent = ""; lastMsg = ""; $("#inviteWa").removeAttribute("href"); $("#inviteCopyCode").onclick = null; $("#inviteLinks").textContent = ""; }
+  }).observe($("#inviteModal"), { attributes: true, attributeFilter: ["class"] });
 
   function renderEvLinks() {
     var evs = myEvents().filter(function (e) { return e.status !== "CANCELLED" && !isEnded(e); }), box = $("#evLinksList");
     box.innerHTML = evs.length ? evs.map(function (e) {
-      var l = A.eventLink(e.id), n = rawStaff().filter(function (s) { return (s.assignedEventIds || []).indexOf(e.id) >= 0 && (s.status || "ACTIVE") === "ACTIVE"; }).length;
-      return '<div class="evlink"><div class="evlink-info"><strong>' + esc(e.title) + '</strong><div class="tbl-sub">' + n + ' membre' + (n > 1 ? "s" : "") + ' affecté' + (n > 1 ? "s" : "") + '</div></div>' + linkBox(l) +
-        '<button type="button" class="renew-btn" data-lact="renew" data-id="' + esc(e.id) + '">Nouveau lien</button></div>';
+      var l = API ? (linkCache[e.id] || "") : A.eventLink(e.id), n = rawStaff().filter(function (s) { return (s.assignedEventIds || []).indexOf(e.id) >= 0 && (s.status || "ACTIVE") === "ACTIVE"; }).length;
+      return '<div class="evlink"><div class="evlink-info"><strong>' + esc(e.title) + '</strong><div class="tbl-sub">' + n + ' membre' + (n > 1 ? "s" : "") + ' affecté' + (n > 1 ? "s" : "") + '</div></div>' + (l ? linkBox(l) : '<span class="tbl-sub">Lien non affiché : générez-en un pour le partager.</span>') +
+        '<button type="button" class="renew-btn" data-lact="renew" data-id="' + esc(e.id) + '">' + (API && !l ? "Générer le lien" : "Nouveau lien") + '</button></div>';
     }).join("") : '<span class="tbl-sub">Créez un événement pour obtenir son lien de scan.</span>';
   }
-  $("#evLinksList").addEventListener("click", function (e) {
+  $("#evLinksList").addEventListener("click", async function (e) {
     var b = e.target.closest("[data-lact]"); if (!b) return;
     if (!confirm("Générer un nouveau lien ?\n\nL'ancien lien ne fonctionnera plus pour les nouvelles connexions. Les appareils déjà connectés restent actifs.")) return;
+    if (API) {
+      try { var r = await api("post", "/organizer/events/" + encodeURIComponent(b.dataset.id) + "/staff-link"); linkCache[b.dataset.id] = new URL("../staff/acces.html?e=" + encodeURIComponent(r.token), location.href).href; }
+      catch (err) { return toast(errMsg(err)); }
+      toast("Nouveau lien généré."); return renderEvLinks();
+    }
     A.eventLink(b.dataset.id, true); toast("Nouveau lien généré."); renderEvLinks();
   });
 
@@ -662,9 +786,21 @@
     var f = { name: $("#stName").value, phone: $("#stPhone").value };
     var ids = $all("#stEvents input:checked").map(function (i) { return i.value; }), role = $("#stRole").value;
     if (String(f.name).trim().length < 2) return se("Indiquez le nom du membre (2 caractères minimum).", $("#stName"));
-    if (f.phone.trim() && !A.Validate.phone(f.phone)) return se(A.MSG.phone, $("#stPhone"));
+    if (!API && f.phone.trim() && !A.Validate.phone(f.phone)) return se(A.MSG.phone, $("#stPhone"));
+    if (API && !ids.length) return se("Affectez au moins un événement à ce membre.");
     var btn = staffForm.querySelector("button[type=submit]"); btn.disabled = true;
     try {
+      if (API) {
+        if (editingStaff) {
+          await api("patch", "/organizer/staff/" + encodeURIComponent(editingStaff.id), { eventIds: ids, staffRole: role });
+          toast("Membre mis à jour."); O.closeModal(staffForm.querySelector("[data-close-modal]"));
+        } else {
+          var cr = await api("post", "/organizer/staff", { name: f.name.trim().replace(/\s+/g, " "), staffRole: role, eventIds: ids });
+          O.closeModal(staffForm.querySelector("[data-close-modal]"));
+          showAccess({ name: cr.staff.name, phone: "", assignedEventIds: cr.staff.eventIds }, cr.code);
+        }
+        await reload(); btn.disabled = false; return;
+      }
       if (editingStaff) {
         A.updateStaff(editingStaff.id, { name: f.name.trim().replace(/\s+/g, " "), phone: f.phone.trim() ? A.Validate.phoneClean(f.phone) : "", staffRole: role, assignedEventIds: ids });
         toast("Membre mis à jour.");
@@ -681,7 +817,7 @@
     btn.disabled = false;
   });
 
-  function rawStaff() { return rd("kiffevent:accounts", []).filter(function (a) { return a.role === "STAFF" && a.organizerId === me.id; }); }
+  function rawStaff() { if (API) return D.staff; return rd("kiffevent:accounts", []).filter(function (a) { return a.role === "STAFF" && a.organizerId === me.id; }); }
   function renderStaff() {
     var list = rawStaff(), evs = {}; myEvents().forEach(function (e) { evs[e.id] = e.title; });
     var pg = $('.page[data-page="staff"]'), vals = $all(".stat-value", pg), labels = $all(".stat-label", pg);
@@ -693,20 +829,38 @@
     body.innerHTML = list.map(function (s) {
       var on = (s.status || "ACTIVE") === "ACTIVE", names = (s.assignedEventIds || []).map(function (id) { return evs[id]; }).filter(Boolean), st;
       if (!on) st = ["pill-gray", "Désactivé"];
+      else if (API) st = ["pill-green", "Actif"];
       else if (s.lastLoginAt) st = ["pill-green", "Connecté le " + new Date(s.lastLoginAt).toLocaleDateString("fr-FR") + " " + new Date(s.lastLoginAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })];
       else st = ["pill-orange", "Pas encore connecté"];
       return '<tr><td><strong>' + esc(s.name) + '</strong><div class="tbl-sub">' + esc(s.phone || "Pas de téléphone") + '</div></td><td>' + esc(s.staffRole || "Contrôle des billets") + '</td>' +
         '<td>' + (names.length ? names.map(esc).join(", ") : '<span class="tbl-sub">Aucun</span>') + '</td>' +
         '<td><span class="pill ' + st[0] + '">' + st[1] + '</span></td>' +
         '<td><div class="row-actions"><button class="icon-btn" data-sact="edit" data-id="' + esc(s.id) + '">Modifier</button>' +
-        (on ? '<button class="icon-btn" data-sact="link" data-id="' + esc(s.id) + '">' + "Nouveau code" + '</button>' : "") +
+        (on ? '<button class="icon-btn" data-sact="link" data-id="' + esc(s.id) + '">' + "Nouveau code" + '</button>' : "") + (API ? '<button class="icon-btn danger" data-sact="delete" data-id="' + esc(s.id) + '">Supprimer</button>' : "") +
         '<button class="icon-btn' + (on ? " danger" : "") + '" data-sact="toggle" data-id="' + esc(s.id) + '">' + (on ? "Désactiver" : "Réactiver") + '</button></div></td></tr>';
     }).join("");
     empty.style.display = list.length ? "none" : "block";
   }
+  async function staffActionApi(act, s) {
+    var path = "/organizer/staff/" + encodeURIComponent(s.id);
+    try {
+      if (act === "link") {
+        if (!confirm("Générer un nouveau code pour " + s.name + " ?\n\nL'ancien code ne fonctionnera plus et ses appareils seront déconnectés.")) return;
+        var r = await api("post", path + "/reset-code"); showAccess(s, r.code); return;
+      }
+      if (act === "delete") { if (!confirm("Supprimer " + s.name + " ? Son accès est coupé définitivement.")) return; await api("del", path); toast("Membre supprimé."); }
+      if (act === "toggle") {
+        var on = s.status === "ACTIVE";
+        if (on && !confirm("Désactiver " + s.name + " ? Son accès est coupé immédiatement.")) return;
+        await api("patch", path, { status: on ? "SUSPENDED" : "ACTIVE" }); toast(on ? "Membre désactivé." : "Membre réactivé.");
+      }
+    } catch (err) { toast(errMsg(err)); }
+    await reload();
+  }
   $('.page[data-page="staff"] tbody').addEventListener("click", function (e) {
     var b = e.target.closest("[data-sact]"); if (!b) return;
     var s = rawStaff().find(function (x) { return x.id === b.dataset.id; }); if (!s) return;
+    if (API && b.dataset.sact !== "edit") return staffActionApi(b.dataset.sact, s);
     if (b.dataset.sact === "edit") return openStaffForm({ id: s.id, name: s.name, phone: s.phone, staffRole: s.staffRole, assignedEventIds: s.assignedEventIds || [] });
     if (b.dataset.sact === "link") {
       if (!confirm("Générer un nouveau code pour " + s.name + " ?\n\nL'ancien code ne fonctionnera plus et ses appareils seront déconnectés.")) return;
@@ -721,10 +875,17 @@
   var txRows = [];
   var KF = window.KiffFinance, STATE_TXT = { bloque: ["Bloqué jusqu'à la fin", "pill-orange"], disponible: ["Disponible", "pill-green"], annule: ["Annulé", "pill-red"] };
   var WD_TXT = { PENDING: ["En attente", "pill-orange"], PAID: ["Versé", "pill-green"], REJECTED: ["Refusé", "pill-red"] };
+  // Mode API : tous les montants viennent du serveur (GET /organizer/finance) ; ici on ne fait que les mettre en forme.
+  function ledgerApi() {
+    var f = D.finance || { events: [], withdrawals: [] };
+    return { rate: f.gross > 0 ? f.commission / f.gross : null, available: f.available, blocked: f.blocked, pending: f.pending, paid: f.paidOut, min: f.minWithdrawal,
+      rows: f.events.map(function (x) { var d = new Date(x.startsAt); return { title: x.title, dateISO: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), gross: x.gross, commission: x.commission, net: x.net, state: (x.status === "CANCELLED" || x.status === "SUSPENDED") ? "annule" : (x.released ? "disponible" : "bloque"), availableAt: new Date(x.releaseAt) }; }),
+      withdrawals: f.withdrawals };
+  }
   function renderWallet() {
-    if (!KF) return; var L = KF.ledger(me.id);
+    if (!KF) return; var L = API ? ledgerApi() : KF.ledger(me.id);
     $("#wAvailable").textContent = fcfa(L.available); $("#wBlocked").textContent = fcfa(L.blocked); $("#wPending").textContent = fcfa(L.pending); $("#wPaid").textContent = fcfa(L.paid);
-    $("#wRate").textContent = $("#wRate2").textContent = Math.round(L.rate * 100);
+    $("#wRate").textContent = $("#wRate2").textContent = L.rate === null ? "—" : Math.round(L.rate * 100);
     $("#walletRows").innerHTML = L.rows.length ? L.rows.map(function (x) {
       var s = STATE_TXT[x.state];
       return "<tr><td>" + esc(x.title) + '<div class="tbl-sub">' + fmtDate(x.dateISO) + "</div></td><td>" + fcfa(x.gross) + "</td><td>" + fcfa(x.commission) + "</td><td><strong>" + fcfa(x.net) + '</strong></td><td><span class="pill ' + s[1] + '">' + s[0] + "</span>" + (x.state === "bloque" ? '<div class="tbl-sub">Libéré le ' + x.availableAt.toLocaleDateString("fr-FR") + "</div>" : "") + "</td></tr>";
@@ -739,13 +900,22 @@
   if (wdBtn && KF) {
     wdBtn.addEventListener("click", function () {
       var L = renderWallet(), err = $("#withdrawError"); err.hidden = true; $("#withdrawForm").reset();
-      $("#wmAvail").textContent = fcfa(L.available); $("#wmMin").textContent = String(KF.MIN_WITHDRAW).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      var minW = API && L.min ? L.min : KF.MIN_WITHDRAW;
+      $("#wmAvail").textContent = fcfa(L.available); $("#wmMin").textContent = String(minW).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
       $("#wdAmount").max = L.available; $("#wdPhone").value = me.phone || "";
-      if (L.available < KF.MIN_WITHDRAW) { toast(L.blocked > 0 ? "Aucun solde disponible : l'argent de vos événements à venir est bloqué jusqu'à leur fin." : "Aucun solde disponible pour le moment."); return; }
+      if (!API && L.available < KF.MIN_WITHDRAW) { toast(L.blocked > 0 ? "Aucun solde disponible : l'argent de vos événements à venir est bloqué jusqu'à leur fin." : "Aucun solde disponible pour le moment."); return; }
       O.openModal("#withdrawModal");
     });
-    $("#withdrawForm").addEventListener("submit", function (e) {
+    $("#withdrawForm").addEventListener("submit", async function (e) {
       e.preventDefault(); var err = $("#withdrawError");
+      if (API) {
+        var amt = Number($("#wdAmount").value);
+        if (!Number.isInteger(amt) || amt <= 0) { err.textContent = "Montant invalide (nombre entier en FCFA)."; err.hidden = false; return; }
+        var sb = $("#withdrawForm button[type=submit]"); sb.disabled = true;
+        try { var w = (await api("post", "/organizer/withdrawals", { amount: amt, method: $("#wdMethod").value, phone: $("#wdPhone").value })).withdrawal; O.closeModal($("#withdrawForm button[data-close-modal]")); toast("Demande de retrait envoyée : " + fcfa(w.amount) + "."); err.hidden = true; await reload(); }
+        catch (x) { err.textContent = errMsg(x); err.hidden = false; }
+        sb.disabled = false; return;
+      }
       var r = KF.requestWithdrawal(me, $("#wdAmount").value, $("#wdMethod").value, $("#wdPhone").value);
       if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
       O.closeModal($("#withdrawForm button[data-close-modal]")); toast("Demande de retrait envoyée : " + fcfa(r.withdrawal.amount) + "."); renderWallet();
@@ -754,8 +924,8 @@
   function renderPayments(c) {
     renderWallet();
     var pg = $('.page[data-page="payments"]'), vals = $all(".stat-value", pg);
-    vals[0].textContent = fcfa(c.revenue); vals[1].textContent = fcfa(c.revenue * COMMISSION); vals[2].textContent = c.sold; vals[3].textContent = fcfa(c.refunds);
-    $all(".stat-delta", pg).forEach(function (d, i) { if (i === 1) d.textContent = "(" + Math.round(COMMISSION * 100) + " %)"; else d.style.display = "none"; });
+    vals[0].textContent = fcfa(c.revenue); vals[1].textContent = fcfa(API ? c.commission : c.revenue * COMMISSION); vals[2].textContent = c.sold; vals[3].textContent = fcfa(c.refunds);
+    $all(".stat-delta", pg).forEach(function (d, i) { if (i === 1 && !API) d.textContent = "(" + Math.round(COMMISSION * 100) + " %)"; else d.style.display = "none"; });
     var nums = {}; c.tickets.forEach(function (t) { nums[t.number] = t; });
     txRows = c.tx.slice().sort(function (a, b) { return (b.iso || "").localeCompare(a.iso || ""); });
     var body = $("#paymentsHistorique tbody"), empty = $("#paymentsHistorique .table-empty");
@@ -766,7 +936,12 @@
     empty.style.display = txRows.length ? "none" : "block";
   }
   function csvCell(v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
-  $("#exportBtn").addEventListener("click", function () {
+  $("#exportBtn").addEventListener("click", async function () {
+    if (API) {
+      try { var blob = await KiffAPI.download("/organizer/payments.csv"), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kiffevent-paiements.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 500); toast("Export CSV téléchargé."); }
+      catch (err) { toast(errMsg(err)); }
+      return;
+    }
     if (!txRows.length) return toast("Aucune transaction à exporter.");
     var lines = [["Date", "Heure", "Référence", "Billet", "Client", "Événement", "Montant (FCFA)", "Moyen de paiement", "Statut"].map(csvCell).join(";")];
     txRows.forEach(function (x) { lines.push([x.date, x.time, x.ref, x.ticketNumber, x.participantName, x.eventTitle, x.amount, x.method, x.status].map(csvCell).join(";")); });
@@ -785,9 +960,10 @@
   function renderDashboard(c) {
     var pg = $('.page[data-page="dashboard"]'), vals = $all(".stats-grid .stat-value", pg), deltas = $all(".stats-grid .stat-delta", pg);
     var total = 0; c.events.forEach(function (e) { if (e.status !== "CANCELLED") total += totalPlaces(e); });
+    if (API) { var rem = 0; c.events.forEach(function (e) { if (e.status !== "CANCELLED") e.tickets.forEach(function (t) { rem += t.left; }); }); vals[1].textContent = rem; deltas[1].textContent = "sur " + total; }
     var month = c.events.filter(function (e) { var d = new Date(e.createdAt || 0), n = new Date(); return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }).length;
-    vals[0].textContent = c.events.length; deltas[0].textContent = "+" + month + " ce mois";
-    vals[1].textContent = Math.max(0, total - c.sold); deltas[1].textContent = "sur " + total;
+    vals[0].textContent = c.events.length; if (API) deltas[0].style.display = "none"; else deltas[0].textContent = "+" + month + " ce mois";
+    if (!API) { vals[1].textContent = Math.max(0, total - c.sold); deltas[1].textContent = "sur " + total; }
     vals[2].textContent = c.sold; deltas[2].style.display = "none";
     vals[3].textContent = fcfa(c.revenue); deltas[3].style.display = "none";
 
@@ -832,26 +1008,33 @@
     var sel = $("#pmEvent"), keep = sel.value;
     sel.innerHTML = evs.length ? evs.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.title) + '</option>'; }).join("") : '<option value="">Créez d\'abord un événement</option>';
     if (keep) sel.value = keep;
-    var list = rd(PK, []).filter(function (p) { return p.organizerId === me.id; });
+    var list = API ? [].concat.apply([], Object.keys(D.promos).map(function (id) { return (D.promos[id] || []).map(function (p) { return { code: p.code, pct: p.pct, eventId: id, maxUses: p.maxUses, uses: p.uses, expiresAt: p.expiresAt ? String(p.expiresAt).slice(0, 10) : null }; }); })) : rd(PK, []).filter(function (p) { return p.organizerId === me.id; });
     $("#promoList").innerHTML = list.length ? '<div class="table-scroll"><table><thead><tr><th>Code</th><th>Réduction</th><th>Événement</th><th>Utilisations</th><th>Expire</th><th></th></tr></thead><tbody>' + list.map(function (p) {
       return '<tr><td><strong>' + esc(p.code) + '</strong></td><td>' + p.pct + ' %</td><td>' + esc(ids[p.eventId] || "(supprimé)") + '</td><td>' + (p.uses || 0) + (p.maxUses ? " / " + p.maxUses : "") + '</td><td>' + (p.expiresAt ? fmtDate(p.expiresAt) : "—") + '</td><td><button class="icon-btn danger" data-promo="' + esc(p.code) + '" data-ev="' + esc(p.eventId) + '">Supprimer</button></td></tr>';
     }).join("") + '</tbody></table></div>' : '<div class="table-empty" style="text-align:center;padding:20px;color:var(--text-muted)">Aucun code promo pour le moment</div>';
   }
   function pe(msg, input) { var b = $("#promoError"); b.hidden = !msg; b.textContent = msg || ""; if (input) input.focus(); }
-  $("#promoForm").addEventListener("submit", function (e) {
+  $("#promoForm").addEventListener("submit", async function (e) {
     e.preventDefault(); pe("");
     var code = $("#pmCode").value.trim().toUpperCase(), pct = Number($("#pmPct").value), ev = $("#pmEvent").value, max = $("#pmMax").value ? Number($("#pmMax").value) : null, exp = $("#pmExp").value || null;
-    if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return pe("Code : 3 à 20 caractères (lettres, chiffres, - ou _).", $("#pmCode"));
+    if (API && !/^[A-Z0-9]{3,20}$/.test(code)) return pe("Code : 3 à 20 lettres ou chiffres.", $("#pmCode"));
+    if (!API && !/^[A-Z0-9_-]{3,20}$/.test(code)) return pe("Code : 3 à 20 caractères (lettres, chiffres, - ou _).", $("#pmCode"));
     if (!Number.isInteger(pct) || pct < 1 || pct > 90) return pe("La réduction doit être un entier entre 1 et 90 %.", $("#pmPct"));
     if (!ev) return pe("Choisissez un événement.", $("#pmEvent"));
     if (max !== null && (!Number.isInteger(max) || max < 1)) return pe("Utilisations max. invalides.", $("#pmMax"));
+    if (API) {
+      var body = { code: code, pct: pct }; if (max !== null) body.maxUses = max; if (exp) body.expiresAt = new Date(exp + "T23:59:59").toISOString();
+      try { await api("post", "/organizer/events/" + encodeURIComponent(ev) + "/promo-codes", body); } catch (err) { return pe(errMsg(err), $("#pmCode")); }
+      this.reset(); toast("Code promo créé."); return reload();
+    }
     var all = rd(PK, []);
     if (all.some(function (p) { return p.code === code && p.eventId === ev; })) return pe("Ce code existe déjà pour cet événement.", $("#pmCode"));
     all.push({ code: code, pct: pct, eventId: ev, maxUses: max, uses: 0, expiresAt: exp, organizerId: me.id, createdAt: new Date().toISOString() }); wr(PK, all);
     this.reset(); toast("Code promo créé."); renderPromos();
   });
-  $("#promoList").addEventListener("click", function (e) {
+  $("#promoList").addEventListener("click", async function (e) {
     var b = e.target.closest("[data-promo]"); if (!b) return;
+    if (API) { try { await api("del", "/organizer/events/" + encodeURIComponent(b.dataset.ev) + "/promo-codes/" + encodeURIComponent(b.dataset.promo)); toast("Code supprimé."); } catch (err) { toast(errMsg(err)); } return reload(); }
     wr(PK, rd(PK, []).filter(function (p) { return !(p.code === b.dataset.promo && p.eventId === b.dataset.ev && p.organizerId === me.id); })); toast("Code supprimé."); renderPromos();
   });
 
@@ -861,7 +1044,7 @@
   function dzDefaults(ev) { return TD.clean(TD.DEFAULT, ev.type || ""); }
   function dzLoad(id) {
     var ev = myEvents().filter(function (e) { return e.id === id; })[0]; dz.evId = ev ? ev.id : null; if (!ev) return;
-    var cfg = ev.ticketDesign, base = cfg && cfg.all ? TD.clean(cfg.all, ev.type) : dzDefaults(ev);
+    var cfg = API ? D.designs[ev.id] : ev.ticketDesign, base = cfg && cfg.all ? TD.clean(cfg.all, ev.type) : dzDefaults(ev);
     dz.mode = cfg && cfg.mode === "PER_TYPE" ? "PER_TYPE" : "ALL"; dz.d = { all: base };
     ev.tickets.forEach(function (t) { dz.d[t.id] = cfg && cfg.byType && cfg.byType[t.id] ? TD.clean(cfg.byType[t.id], ev.type) : JSON.parse(JSON.stringify(base)); });
     dz.cur = dz.mode === "PER_TYPE" && ev.tickets.length ? ev.tickets[0].id : "all"; dz.dirty = false;
@@ -894,9 +1077,9 @@
     $("#dzPrevTitle").textContent = per && tt ? "Aperçu · billet " + tt.name : "Aperçu";
     $("#dzPreview").innerHTML = TD.html({ design: d, event: { title: ev.title, dateISO: ev.dateISO, time: ev.time, place: ev.place, organizer: (ev.organizer && ev.organizer.name) || "", type: ev.type },
       ticket: { typeName: tt ? tt.name : "Billet", participant: "Nom du participant", number: "KEV-AAAAMMJJ-0001", price: tt ? tt.price : 0 } });
-    var sold = shared().tickets.filter(function (t) { return t.eventId === ev.id && t.status !== "REFUNDED"; }).length;
+    var sold = API ? ev.sold : shared().tickets.filter(function (t) { return t.eventId === ev.id && t.status !== "REFUNDED"; }).length;
     $("#dzSoldTxt").textContent = sold ? sold + " billet" + (sold > 1 ? "s" : "") + " déjà vendu" + (sold > 1 ? "s" : "") + "." : "Aucun billet vendu pour le moment.";
-    $("#dzApplySold").disabled = !sold;
+    $("#dzApplySold").disabled = !sold; if (API) $("#dzApplySold").style.display = "none";   // pas de route « appliquer aux billets vendus » dans l'API
   }
   function dzConfig(ev) {
     var cfg = { mode: dz.mode, all: dz.d.all, byType: {} }, arch = Object.assign({}, ev.designArchive || {});
@@ -904,7 +1087,18 @@
     arch[TD.idOf(TD.clean(dz.d.all, ev.type))] = TD.clean(dz.d.all, ev.type);
     return { cfg: cfg, arch: arch };
   }
+  async function dzSaveApi(quiet) {
+    var ev = dzEvent(); if (!ev) return false;
+    var cfg = { mode: dz.mode, all: dz.d.all };
+    if (dz.mode === "PER_TYPE") { cfg.byType = {}; ev.tickets.forEach(function (t) { cfg.byType[t.id] = dz.d[t.id]; }); }
+    try {
+      await api("put", "/organizer/events/" + encodeURIComponent(ev.id) + "/design", cfg);
+      D.designs[ev.id] = await api("get", "/organizer/events/" + encodeURIComponent(ev.id) + "/design");
+    } catch (err) { toast(errMsg(err)); return false; }
+    dzLoad(ev.id); dz.dirty = false; dzRender(); if (!quiet) toast("Design des billets enregistré."); return true;
+  }
   function dzSave(quiet) {
+    if (API) return dzSaveApi(quiet);
     var ev = dzEvent(); if (!ev) return false;
     var r = dzConfig(ev), all = rd(EK, []), i = all.findIndex(function (e) { return e.id === ev.id; }); if (i < 0) return false;
     all[i].ticketDesign = r.cfg; all[i].designArchive = r.arch; all[i].updatedAt = new Date().toISOString();
@@ -948,7 +1142,7 @@
   $("#dzSave").addEventListener("click", function () { dzSave(false); });
   $("#dzReset").addEventListener("click", function () {
     var ev = dzEvent(); if (!ev || !confirm("Rétablir le design KiffEvent par défaut pour cet événement ?\nLes billets déjà vendus ne changent pas.")) return;
-    dz.mode = "ALL"; dz.d = { all: dzDefaults(ev) }; ev.tickets.forEach(function (t) { dz.d[t.id] = JSON.parse(JSON.stringify(dz.d.all)); }); dz.cur = "all"; dzSave(true); toast("Design par défaut rétabli."); dzRender();
+    dz.mode = "ALL"; dz.d = { all: dzDefaults(ev) }; ev.tickets.forEach(function (t) { dz.d[t.id] = JSON.parse(JSON.stringify(dz.d.all)); }); dz.cur = "all"; dz.dirty = true; Promise.resolve(dzSave(true)).then(function () { toast("Design par défaut rétabli."); dzRender(); });
   });
   $("#dzApplySold").addEventListener("click", function () {
     var ev = dzEvent(); if (!ev) return;
@@ -964,8 +1158,83 @@
   });
   function renderDesign() { if (!dz.evId || !dzEvent()) { var f = myEvents()[0]; if (f) dzLoad(f.id); else dz.evId = null; } if (!dz.dirty) dzRender(); }
 
+  /* ---------- Profil, mot de passe, double authentification (mode API uniquement) ---------- */
+  function setupProfile() {
+    var chipEl = $(".user-chip"); if (!chipEl) return;
+    chipEl.style.cursor = "pointer"; chipEl.setAttribute("role", "button"); chipEl.tabIndex = 0; chipEl.title = me.email + " — Mon profil";
+    function err(id, msg) { var b = $(id); b.hidden = !msg; b.textContent = msg || ""; }
+    function drawQr(canvas, text) {
+      var q = qrcode(0, "M"); q.addData(String(text)); q.make();
+      var n = q.getModuleCount(), m = 2, tot = n + m * 2, cell = Math.max(2, Math.floor(200 / tot)), ctx = canvas.getContext("2d");
+      canvas.width = canvas.height = cell * tot; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = "#0F172A";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect((c + m) * cell, (r + m) * cell, cell, cell);
+    }
+    function mfaView(v) {
+      $("#mfaStartForm").hidden = v !== "off"; $("#mfaSetup").hidden = v !== "setup"; $("#mfaCodes").hidden = v !== "codes"; $("#mfaOffForm").hidden = v !== "on";
+      $("#mfaStatus").textContent = v === "on" ? "La double authentification est active : un code de votre application sera demandé à chaque connexion." : v === "off" ? "Protégez votre compte : un code de votre application sera demandé en plus du mot de passe." : "";
+    }
+    function open() {
+      ["#pfError", "#pwError", "#mfaError", "#delError"].forEach(function (i) { err(i, ""); });
+      $("#pfEmail").textContent = me.email; $("#pfName").value = me.name; $("#pfPhone").value = me.phone || "";
+      ["#pwCur", "#pwNew", "#mfaPw", "#mfaCode", "#mfaOffPw", "#mfaOffCode", "#delPw"].forEach(function (i) { $(i).value = ""; });
+      mfaView(me.mfaEnabled ? "on" : "off"); O.openModal("#profileModal");
+    }
+    chipEl.addEventListener("click", open); chipEl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    $("#pfForm").addEventListener("submit", async function (e) {
+      e.preventDefault(); err("#pfError", "");
+      var name = $("#pfName").value.trim(), ph = $("#pfPhone").value.trim();
+      if (!A.Validate.name(name)) return err("#pfError", A.MSG.name);
+      if (ph && !A.Validate.phone(ph)) return err("#pfError", A.MSG.phone);
+      try { await A.updateProfile({ name: name, phone: ph }); me = A.session(); $("#orgName").textContent = me.name; $("#orgAvatar").textContent = initials(me.name); toast("Profil enregistré."); }
+      catch (x) { err("#pfError", errMsg(x)); }
+    });
+    $("#pwForm").addEventListener("submit", async function (e) {
+      e.preventDefault(); err("#pwError", "");
+      var cur = $("#pwCur").value, nw = $("#pwNew").value;
+      if (!cur) return err("#pwError", "Saisissez votre mot de passe actuel.");
+      if (!A.Validate.password(nw)) return err("#pwError", A.MSG.password);
+      try { await api("post", "/me/password", { current: cur, next: nw }); $("#pwCur").value = $("#pwNew").value = ""; toast("Mot de passe modifié. Vos autres appareils sont déconnectés."); }
+      catch (x) { err("#pwError", errMsg(x)); }
+    });
+    $("#mfaStartForm").addEventListener("submit", async function (e) {
+      e.preventDefault(); err("#mfaError", "");
+      try {
+        var pw = $("#mfaPw").value, r = await api("post", "/me/mfa/setup", pw ? { password: pw } : {});
+        $("#mfaPw").value = ""; $("#mfaSecret").textContent = r.secret; drawQr($("#mfaQr"), r.otpauthUrl); mfaView("setup"); $("#mfaCode").focus();
+      } catch (x) { err("#mfaError", errMsg(x)); }
+    });
+    $("#mfaEnableForm").addEventListener("submit", async function (e) {
+      e.preventDefault(); err("#mfaError", "");
+      var c = $("#mfaCode").value.replace(/\s/g, ""); if (!/^\d{6}$/.test(c)) return err("#mfaError", "Le code comporte 6 chiffres.");
+      try {
+        var r = await api("post", "/me/mfa/enable", { code: c }); $("#mfaCode").value = ""; $("#mfaSecret").textContent = ""; $("#mfaQr").getContext("2d").clearRect(0, 0, 400, 400);
+        $("#mfaCodeList").textContent = r.recoveryCodes.join("   "); me.mfaEnabled = true; mfaView("codes");
+      } catch (x) { err("#mfaError", errMsg(x)); }
+    });
+    $("#mfaCopyCodes").addEventListener("click", function () { copyText($("#mfaCodeList").textContent.split(/\s+/).join("\n"), "Codes copiés."); });
+    $("#mfaCodesDone").addEventListener("click", function () { $("#mfaCodeList").textContent = ""; mfaView("on"); });   // les codes disparaissent de l'écran
+    $("#mfaOffForm").addEventListener("submit", async function (e) {
+      e.preventDefault(); err("#mfaError", "");
+      var c = $("#mfaOffCode").value.replace(/\s/g, ""), pw = $("#mfaOffPw").value; if (!/^\d{6}$/.test(c)) return err("#mfaError", "Le code comporte 6 chiffres.");
+      try { await api("post", "/me/mfa/disable", pw ? { password: pw, code: c } : { code: c }); me.mfaEnabled = false; $("#mfaOffPw").value = $("#mfaOffCode").value = ""; mfaView("off"); toast("Double authentification désactivée."); }
+      catch (x) { err("#mfaError", errMsg(x)); }
+    });
+    $("#delForm").addEventListener("submit", async function (e) {
+      e.preventDefault(); err("#delError", "");
+      if (!confirm("Supprimer définitivement votre compte ? Cette action est irréversible.")) return;
+      try { await api("del", "/me", { password: $("#delPw").value }); await A.logout(); location.href = "connexion.html"; }
+      catch (x) { err("#delError", errMsg(x)); }
+    });
+  }
+  if (API) setupProfile();
+
   function refreshAll() { var c = compute(); renderDesign(); renderPromos(); renderEvents(); renderStaff(); renderEvLinks(); renderPayments(c); renderDashboard(c); renderNotifs(c); if ($("#paymentsAnalyses").style.display !== "none") window.__orgAnalyses(); }
-  refreshAll();
-  window.addEventListener("storage", refreshAll);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshAll(); });
+  if (API) {
+    await reload();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) reload(); });
+  } else {
+    refreshAll();
+    window.addEventListener("storage", refreshAll);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshAll(); });
+  }
 })();

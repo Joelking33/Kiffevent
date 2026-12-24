@@ -126,7 +126,7 @@
     return p;
   }
 
-  const API = {
+  const DEMO = {
     Validate, MESSAGES, Fees,
     /* ---------- Remboursements, transfert, compte ---------- */
     getMyRefunds() { return later(() => { const me = currentUser(); if (!me) throw fail("AUTH", "Connexion requise."); return read(REFUND_KEY, []).filter(r => norm(r.ownerEmail) === me.email); }); },
@@ -389,6 +389,204 @@
       });
     }
   };
+
+
+  /* ==========================================================
+     MODE API (KiffAPI.isApi()) — appelle le backend. Le mode démo ci-dessus reste intact.
+     Session : cookie HttpOnly géré par le navigateur ; aucun jeton, aucun mot de passe stocké ici.
+     Les montants et statuts viennent TOUJOURS des réponses du serveur.
+     ========================================================== */
+  const isApi = () => !!(window.KiffAPI && KiffAPI.isApi());
+  let apiUser = null, readyP = null;
+  const ticketIds = {};                                   // numéro de billet -> identifiant API (transfert / remboursement)
+  const PAY_METHODS = { wave: "WAVE", orange: "ORANGE_MONEY", moov: "MOOV_MONEY", mtn: "MTN_MOMO", card: "CARD" };
+  const METHOD_LABELS = { WAVE: "Wave", ORANGE_MONEY: "Orange Money", MTN_MOMO: "MTN MoMo", MOOV_MONEY: "Moov Money", CARD: "Carte bancaire", FREE: "Gratuit" };
+  const userOf = u => (u && u.role === "CLIENT") ? { id: u.id, name: u.name, email: u.email, phone: u.phone || "", role: u.role } : null;
+  // Message affiché : message du serveur ; pour une validation de champ, le détail du premier champ.
+  const apiErr = e => { if (e && e.fields && e.fields.length && e.code === "INVALID_INPUT") e.message = e.fields[0].message || e.message; return e; };
+  const call = p => p.catch(e => { throw apiErr(e); });
+  const NOT_FOUND_EVENT = () => fail("NOT_FOUND", "Événement introuvable.");
+
+  const TAGS = { Concerts: ["CONCERT", "purple-tag"], Sport: ["SPORT", "green-tag"], "Théâtre": ["THÉÂTRE", "purple-tag"], "Conférences": ["CONFÉRENCE", "blue-tag"], Festivals: ["FESTIVAL", "pink-tag"], Formation: ["FORMATION", "blue-tag"] };
+  const MONTHS_SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+  const POLICIES = [
+    "Le billet électronique est disponible dans votre compte (« Mes billets ») après le paiement.",
+    "Présentez le QR code à l'entrée, sur votre téléphone ou imprimé.",
+    "Les billets ne sont ni échangeables ni remboursables, sauf en cas d'annulation de l'événement.",
+    "Limite de 10 billets par type et par commande."
+  ];
+  const TT_COLORS = ["#179be8", "#f59e0b", "#ec4899", "#1ea06b", "#731cf0"];
+  const initialsOf = n => String(n || "?").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+
+  /* Événement de l'API -> forme attendue par les pages (dateISO, time « 20h00 », tickets[]…) */
+  function mapEvent(e) {
+    const d = new Date(e.startsAt), cat = e.category || "Autres", tg = TAGS[cat] || ["AUTRES", "blue-tag"];
+    const tickets = (e.ticketTypes || []).map((t, i) => ({ id: t.id, name: t.name, price: t.price, desc: t.description || "", color: t.color || TT_COLORS[i % TT_COLORS.length], remaining: typeof t.remaining === "number" ? t.remaining : null }));
+    const o = e.organizer ? { name: e.organizer.name, initials: initialsOf(e.organizer.name), verified: !!e.organizer.verified } : null;
+    const out = {
+      id: e.id, title: e.title, cat, type: e.type, tag: tg[0], tagClass: tg[1],
+      dateISO: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), time: pad(d.getHours()) + "h" + pad(d.getMinutes()),
+      date: pad(d.getDate()) + " " + MONTHS_SHORT[d.getMonth()] + " " + d.getFullYear(),
+      place: e.place, city: e.city || "", image: e.imageUrl || "",
+      description: String(e.description || "").split(/\n+/).filter(Boolean), features: [], program: [], reviews: [], rating: 0, reviewsCount: 0, interested: 0,
+      policies: POLICIES, tickets, organizer: o,
+      startsAt: d.getTime(), ended: !!e.ended, saleOpen: e.saleOpen !== false && !e.ended
+    };
+    if (tickets.length) out.price = KIFF.fcfa(Math.min.apply(null, tickets.map(t => t.price)));
+    return out;
+  }
+  function mapDesign(d) {
+    if (!d) return null;
+    return { color: d.color, pattern: d.pattern, label: d.label, showPrice: d.showPrice, image: d.imageUrl || null, imageTint: d.imageTint, stubMode: d.stubMode, stubImage: d.stubImageUrl || null };
+  }
+  function hhmm(iso) { if (!iso) return null; const d = new Date(iso); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function mapTicket(t) {
+    ticketIds[t.number] = t.id;
+    const ev = t.event ? mapEvent(Object.assign({ category: "", ticketTypes: [], organizer: null }, t.event, { description: "" })) : null;
+    if (ev) { ev.ended = new Date(t.event.startsAt).getTime() + EVENT_DURATION_MS < Date.now(); ev.saleOpen = new Date(t.event.startsAt).getTime() > Date.now(); }
+    return {
+      id: t.id, number: t.number, status: t.status, eventTitle: ev ? ev.title : "", eventId: ev ? ev.id : null, participantName: t.participantName,
+      ticketType: t.ticketType ? t.ticketType.name : "", price: t.price, usedAt: hhmm(t.usedAt), event: ev, design: mapDesign(t.design), qr: t.qr || null
+    };
+  }
+
+  const APIMODE = {
+    ready() {
+      if (!readyP) readyP = KiffAPI.get("/me").then(r => { apiUser = userOf(r.user); }, () => { apiUser = null; });
+      return readyP;
+    },
+    currentUser() { return apiUser; },
+
+    /* ===== Événements ===== */
+    async getEvents() {
+      let all = [], page = 1, total = 0;
+      do {
+        const r = await call(KiffAPI.get("/events?limit=50&page=" + page));
+        total = r.total || 0; all = all.concat(r.events || []); page++;
+      } while (all.length < total && page <= 10);
+      return all.map(mapEvent);
+    },
+    async getEvent(id) {
+      if (!/^[a-z0-9-]{3,80}$/.test(String(id || ""))) throw NOT_FOUND_EVENT();
+      try { return mapEvent((await KiffAPI.get("/events/" + encodeURIComponent(id))).event); }
+      catch (e) { if (e.status === 404) throw NOT_FOUND_EVENT(); throw apiErr(e); }
+    },
+
+    /* ===== Comptes ===== */
+    async register({ name, email, phone, password }) {
+      if (!Validate.name(name)) throw fail("INVALID_NAME", MESSAGES.name);
+      if (!Validate.email(email)) throw fail("INVALID_EMAIL", MESSAGES.email);
+      if (phone && !Validate.phone(phone)) throw fail("INVALID_PHONE", MESSAGES.phone);
+      if (!Validate.password(password)) throw fail("WEAK_PASSWORD", MESSAGES.password);
+      const body = { name: name.trim().replace(/\s+/g, " "), email: norm(email), password };
+      if (phone && phone.trim()) body.phone = Validate.phoneClean(phone);
+      const r = await call(KiffAPI.post("/auth/register", body));
+      apiUser = userOf(r.user); readyP = Promise.resolve(); return apiUser;
+    },
+    async login({ email, password }) {
+      if (!Validate.email(email)) throw fail("INVALID_EMAIL", MESSAGES.email);
+      if (!password) throw fail("INVALID_PASSWORD", "Saisissez votre mot de passe.");
+      const r = await call(KiffAPI.post("/auth/login", { email: norm(email), password, role: "CLIENT" }));
+      apiUser = userOf(r.user); readyP = Promise.resolve(); return apiUser;
+    },
+    async loginWithGoogle(credential) {
+      const r = await call(KiffAPI.post("/auth/google", { credential: String(credential), role: "CLIENT" }));
+      apiUser = userOf(r.user); readyP = Promise.resolve(); return apiUser;
+    },
+    async logout() { try { await KiffAPI.post("/auth/logout", {}); } catch (_) {} apiUser = null; readyP = Promise.resolve(); },
+    async updateProfile({ name, phone }) {
+      if (!apiUser) throw fail("AUTH", "Connectez-vous pour continuer.");
+      if (!Validate.name(name)) throw fail("INVALID_NAME", MESSAGES.name);
+      if (phone && !Validate.phone(phone)) throw fail("INVALID_PHONE", MESSAGES.phone);
+      const body = { name: name.trim().replace(/\s+/g, " ") };
+      if (phone && phone.trim()) body.phone = Validate.phoneClean(phone);
+      const r = await call(KiffAPI.patch("/me", body));
+      apiUser = userOf(r.user) || apiUser; return apiUser;
+    },
+    async changePassword({ current, next }) {
+      if (!Validate.password(next)) throw fail("WEAK_PASSWORD", MESSAGES.password);
+      await call(KiffAPI.post("/me/password", { current, next })); return true;
+    },
+    async requestPasswordReset(email) {
+      if (!Validate.email(email)) throw fail("INVALID_EMAIL", MESSAGES.email);
+      await call(KiffAPI.post("/auth/forgot", { email: norm(email) }));
+      return { sent: true, demoCode: null };             // le code part par e-mail : jamais renvoyé à la page
+    },
+    async resetPassword({ email, code, password }) {
+      if (!Validate.password(password)) throw fail("WEAK_PASSWORD", MESSAGES.password);
+      await call(KiffAPI.post("/auth/reset", { email: norm(email), code: String(code).trim(), password })); return true;
+    },
+    exportMyData() { return call(KiffAPI.get("/me/export")); },
+    async deleteAccount({ password }) { await call(KiffAPI.del("/me", { password })); apiUser = null; readyP = Promise.resolve(); },
+
+    /* ===== Favoris : pas de route API -> restent en local (identifiants d'événements) ===== */
+    getFavorites() { return later(() => read(FAV_KEY, []).filter(x => typeof x === "string")); },
+
+    /* ===== Billets ===== */
+    async getMyTickets() { const r = await call(KiffAPI.get("/me/tickets")); return (r.tickets || []).map(mapTicket); },
+    // Pas de route « mes demandes » : indication d'interface locale (numéros de billets demandés), le serveur reste l'autorité.
+    getMyRefunds() { return later(() => read(REFUND_KEY, []).filter(r => apiUser && r.ownerId === apiUser.id)); },
+    async idOfTicket(number) {
+      if (!ticketIds[number]) await APIMODE.getMyTickets();
+      if (!ticketIds[number]) throw fail("NOT_FOUND", "Billet introuvable.");
+      return ticketIds[number];
+    },
+    async transferTicket({ ticketNumber, toEmail }) {
+      if (!Validate.email(toEmail)) throw fail("INVALID_EMAIL", MESSAGES.email);
+      const id = await APIMODE.idOfTicket(ticketNumber);
+      await call(KiffAPI.post("/tickets/" + encodeURIComponent(id) + "/transfer", { email: norm(toEmail) }));
+      return { ticketNumber, to: norm(toEmail) };
+    },
+    async requestRefund({ ticketNumber, reason }) {
+      const txt = String(reason || "").trim();
+      if (txt.length < 5) throw fail("INVALID_REASON", "Expliquez votre demande en quelques mots (5 caractères minimum).");
+      const id = await APIMODE.idOfTicket(ticketNumber);
+      await call(KiffAPI.post("/tickets/" + encodeURIComponent(id) + "/refund-request", { reason: txt.slice(0, 500) }));
+      const all = read(REFUND_KEY, []); all.unshift({ ticketNumber, ownerId: apiUser && apiUser.id, status: "PENDING" }); write(REFUND_KEY, all.slice(0, 100));
+      return { ticketNumber, status: "PENDING" };
+    },
+
+    /* ===== Commande ===== */
+    // Pas de route de validation de code promo : le code est contrôlé par le serveur à la création de la commande.
+    validatePromo(code) { return later(() => { const c = String(code || "").trim().toUpperCase(); if (!c) throw fail("BAD_PROMO", "Saisissez un code promo."); return { code: c, pct: 0, deferred: true }; }); },
+    async createOrder({ eventId, items, buyer, method, promoCode }) {
+      if (!apiUser) throw fail("AUTH", "Connectez-vous pour finaliser votre commande.");
+      const lines = (items || []).filter(i => i.qty > 0);
+      if (!lines.length) throw fail("EMPTY", "Aucun billet sélectionné.");
+      if (buyer && buyer.phone && !Validate.phone(buyer.phone)) throw fail("INVALID_PHONE", MESSAGES.phone);
+      const apiMethod = PAY_METHODS[method];
+      if (!apiMethod) throw fail("INVALID_METHOD", "Ce moyen de paiement n'est pas disponible.");
+      const body = { eventId, items: lines.map(l => ({ ticketTypeId: l.id, quantity: l.qty })), method: apiMethod };
+      if (promoCode && String(promoCode).trim().length >= 2) body.promoCode = String(promoCode).trim();
+      if (buyer && buyer.phone) body.buyerPhone = Validate.phoneClean(buyer.phone);
+      const r = await call(KiffAPI.post("/orders", body));
+      let full = r.order;                                   // la réponse de création est allégée : on relit la commande complète
+      try { full = (await KiffAPI.get("/orders/" + encodeURIComponent(r.order.number))).order; } catch (_) {}
+      return APIMODE.mapOrder(full, buyer);
+    },
+    async getOrder(number) { const r = await call(KiffAPI.get("/orders/" + encodeURIComponent(number))); return APIMODE.mapOrder(r.order); },
+    mapOrder(o, buyer) {
+      const tickets = (o.tickets || []).map((t, i) => Object.assign(mapTicket(t), { num: i + 1, name: t.ticketType ? t.ticketType.name : "" }));
+      return {
+        orderNumber: o.number, status: o.status, expiresAt: o.expiresAt,
+        subtotal: o.subtotal, discount: o.discount, serviceFee: o.serviceFee, methodFee: o.methodFee, total: o.total, promoCode: o.promoCode || "",
+        method: METHOD_LABELS[o.method] || o.method, buyer: buyer || null, tickets
+      };
+    },
+    /* Paiement : le prestataire n'est pas branché. En développement uniquement, simulation d'un webhook signé côté serveur. */
+    async canSimulatePayment() {
+      if (KIFF_CONFIG.production === true) return false;
+      try { const h = await KiffAPI.get("/health"); if (h && (h.production === true || h.env === "production")) return false; } catch (_) {}
+      return true;
+    },
+    async simulatePayment(orderNumber, outcome) {
+      try { return await KiffAPI.post("/payments/dev/simulate", { orderNumber, outcome }); }
+      catch (e) { if (e.status === 404) { const x = fail("PAYMENT_UNAVAILABLE", "Le paiement en ligne sera bientôt disponible."); x.status = 404; throw x; } throw apiErr(e); }
+    }
+  };
+
+  const API = Object.assign({}, DEMO, { ready: () => Promise.resolve() });
+  if (isApi()) Object.assign(API, APIMODE);
 
   window.ClientAPI = API;
 })();

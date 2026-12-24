@@ -3,13 +3,14 @@
 
 <head>
     <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: http://localhost:4000; connect-src 'self' http://localhost:4000 https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Connexion Administration — KiffEvent</title>
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="css/auth.css">
 
+    <script src="js/config.js"></script><script src="js/api.js"></script>
     <script src="js/space-auth.js" data-role="ADMIN" data-session="kiffevent:session:admin"></script>
 </head>
 
@@ -26,10 +27,33 @@
             <div class="f"><label for="l-password">Mot de passe</label><input id="l-password" name="password"
                     type="password" autocomplete="current-password" placeholder=""><span class="err" data-err="password"
                     role="alert"></span></div>
+            <div class="f" id="mfaField" hidden><label for="l-otp">Code de votre application d'authentification</label><input id="l-otp" name="otp"
+                    type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><span class="err" data-err="otp"
+                    role="alert"></span></div>
+            <div class="f" id="recField" hidden><label for="l-recovery">Code de secours</label><input id="l-recovery" name="recovery"
+                    type="text" autocomplete="off" maxlength="20" placeholder="XXXX-XXXX"><span class="err" data-err="recovery"
+                    role="alert"></span></div>
+            <p class="switch" id="mfaSwitch" hidden><button type="button" id="useRecovery">Utiliser un code de secours</button></p>
             <button class="btn-main" type="submit">Se connecter</button>
+            <p class="switch" id="forgotLink" hidden><button type="button" id="goForgot">Mot de passe oublié ?</button></p>
+        </form>
+        <form id="forgotForm" novalidate hidden>
+            <div class="banner" hidden role="alert"></div>
+            <div class="f"><label for="f-email">Adresse e-mail</label><input id="f-email" name="email" type="email"
+                    autocomplete="email" placeholder=""><span class="err" data-err="email" role="alert"></span></div>
+            <div id="forgotStep2" hidden>
+                <div class="f"><label for="f-code">Code reçu par e-mail (6 chiffres)</label><input id="f-code" name="code" type="text"
+                        inputmode="numeric" autocomplete="one-time-code" maxlength="6"><span class="err" data-err="code" role="alert"></span></div>
+                <div class="f"><label for="f-password">Nouveau mot de passe</label><input id="f-password" name="password"
+                        type="password" autocomplete="new-password" placeholder=""><span class="err" data-err="password" role="alert"></span></div>
+            </div>
+            <button class="btn-main" type="submit">Envoyer le code</button>
+            <p class="switch"><button type="button" id="forgotBack">Retour à la connexion</button></p>
         </form>
         <form id="regForm" novalidate hidden>
             <div class="banner" hidden role="alert"></div>
+            <div class="f" id="tokenField" hidden><label for="r-token">Jeton de premier lancement</label><input id="r-token" name="token" type="password"
+                    autocomplete="off" placeholder=""><span class="err" data-err="token" role="alert"></span></div>
             <div class="f"><label for="r-name">Votre nom</label><input id="r-name" name="name" type="text"
                     autocomplete="name" placeholder=""><span class="err" data-err="name" role="alert"></span></div>
             <div class="f"><label for="r-email">Adresse e-mail</label><input id="r-email" name="email" type="email"

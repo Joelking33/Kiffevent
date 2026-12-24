@@ -1,10 +1,12 @@
-// Schéma Prisma proposé — dérivé du front (voir docs/API.md §9). PostgreSQL.
+// Copie de backend/prisma/schema.prisma (source de vérité). Ne pas éditer ici.
+// KiffEvent — schéma de base de données (PostgreSQL). Dérivé de docs/schema.prisma, complété pour le backend.
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
+
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -13,190 +15,276 @@ enum Role {
   STAFF
   ADMIN
 }
+
 enum UserStatus {
   ACTIVE
   SUSPENDED
   BANNED
 }
+
 enum EventStatus {
   DRAFT
   PUBLISHED
   SUSPENDED
   CANCELLED
 }
+
 enum ReviewStatus {
   NONE
   PENDING
   APPROVED
   REJECTED
 }
+
 enum TicketStatus {
+  PENDING   // réservé, paiement en attente (compte dans le stock, expire après 15 min)
   VALID
   USED
   REFUNDED
+  CANCELLED // réservation expirée ou annulée avant paiement
 }
+
 enum PaymentStatus {
   PENDING
   SUCCESS
   FAILED
   REFUNDED
 }
+
 enum PayMethod {
   WAVE
   ORANGE_MONEY
   MTN_MOMO
   MOOV_MONEY
   CARD
+  FREE
 }
+
 enum RefundStatus {
   PENDING
   APPROVED
   REJECTED
 }
+
 enum OrderStatus {
   PENDING
   CONFIRMED
   CANCELLED
 }
 
+enum WithdrawalStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
+enum DesignMode {
+  ALL
+  PER_TYPE
+}
+
 model User {
-  id           String     @id @default(cuid())
-  name         String
-  email        String     @unique
-  phone        String                    // 10 chiffres, sans +225
-  passwordHash String
-  role         Role
-  status       UserStatus @default(ACTIVE)
-  company      String?                   // ORGANIZER
-  verified     Boolean    @default(false)
-  organizerId  String?                   // STAFF -> organisateur qui l'a créé
-  organizer    User?      @relation("OrgStaff", fields: [organizerId], references: [id])
-  staff        User[]     @relation("OrgStaff")
-  staffRole    String?
-  createdAt    DateTime   @default(now())
-  deletedAt    DateTime?
-  events       Event[]
-  orders       Order[]
-  tickets      Ticket[]
-  favorites    Favorite[]
-  assignments  StaffAssignment[]
-  refunds      RefundRequest[]
+  id             String     @id @default(cuid())
+  name           String
+  email          String     @unique
+  phone          String? // 10 chiffres, sans +225
+  passwordHash   String? // null pour un compte Google ou un membre du staff (accès par identifiant personnel)
+  provider       String     @default("password") // password | google | staff
+  googleSub      String?    @unique
+  role           Role
+  status         UserStatus @default(ACTIVE)
+  company        String? // ORGANIZER
+  verified       Boolean    @default(false)
+  organizerId    String? // STAFF -> organisateur qui l'a créé
+  organizer      User?      @relation("OrgStaff", fields: [organizerId], references: [id])
+  staff          User[]     @relation("OrgStaff")
+  staffRole      String?
+  staffCodeHmac  String?    @unique // HMAC de l'identifiant personnel du staff (jamais l'identifiant en clair)
+  mfaSecretEnc   String? // secret TOTP chiffré (AES-256-GCM), jamais en clair
+  mfaEnabled     Boolean    @default(false)
+  mfaLastStep    Int? // dernier pas TOTP accepté (anti-rejeu d'un même code)
+  sessionVersion Int        @default(0) // incrémenté pour déconnecter tous les appareils
+  failedLogins   Int        @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime   @default(now())
+  lastLoginAt    DateTime?
+  deletedAt      DateTime?
+
+  events      Event[]
+  orders      Order[]
+  tickets     Ticket[]
+  favorites   Favorite[]
+  assignments StaffAssignment[]
+  refunds     RefundRequest[]
+  sessions    Session[]
+  recoveryCodes RecoveryCode[]
+  images      Image[]
+
+  @@index([role, status])
+}
+
+model Session {
+  id             String   @id @default(cuid())
+  tokenHash      String   @unique // SHA-256 du cookie (le cookie lui-même n'est jamais stocké)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  userAgent      String?
+
+  @@index([userId])
 }
 
 model StaffAssignment {
   staffId String
   eventId String
-  staff   User  @relation(fields: [staffId], references: [id])
-  event   Event @relation(fields: [eventId], references: [id])
+  staff   User   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
   @@id([staffId, eventId])
 }
 
+model StaffLink {
+  eventId   String   @id
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  token     String   @unique // 128 bits aléatoires ; le lien seul ne donne aucun accès
+  createdAt DateTime @default(now())
+}
+
 model Event {
-  id            String       @id            // slug lisible : nuit-afro-jazz-6wc8
-  lastModifiedAt DateTime?                 // verrou : pas de nouvelle modification pendant 7 jours
-  organizerId   String
-  organizer     User         @relation(fields: [organizerId], references: [id])
-  title         String
-  type          String
-  category      String
-  description   String
-  startsAt      DateTime
-  place         String
-  city          String?
-  imageUrl      String?
-  contactEmail  String
-  contactPhone  String
-  status        EventStatus  @default(DRAFT)
-  reviewStatus  ReviewStatus @default(NONE)
-  rejectReason  String?
-  reviewedAt    DateTime?
-  reviewedById  String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  ticketTypes   TicketType[]
-  tickets       Ticket[]
-  designs       TicketDesign[]
-  designMode    DesignMode   @default(ALL)   // ALL = un design pour tous les types ; PER_TYPE = un par type
-  promoCodes    PromoCode[]
-  favorites     Favorite[]
-  assignments   StaffAssignment[]
+  id             String       @id // slug lisible : nuit-afro-jazz-6wc8
+  organizerId    String
+  organizer      User         @relation(fields: [organizerId], references: [id])
+  title          String
+  type           String
+  category       String
+  description    String
+  startsAt       DateTime
+  place          String
+  city           String?
+  imageUrl       String?
+  contactEmail   String
+  contactPhone   String
+  status         EventStatus  @default(DRAFT)
+  reviewStatus   ReviewStatus @default(NONE)
+  rejectReason   String?
+  reviewedAt     DateTime?
+  reviewedById   String?
+  lastModifiedAt DateTime? // verrou : pas de nouvelle modification pendant 7 jours
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  designMode     DesignMode   @default(ALL)
+
+  ticketTypes TicketType[]
+  tickets     Ticket[]
+  designs     TicketDesign[]
+  promoCodes  PromoCode[]
+  favorites   Favorite[]
+  assignments StaffAssignment[]
+  staffLink   StaffLink?
+  orders      Order[]
+
   @@index([status, reviewStatus, startsAt])
+  @@index([organizerId])
 }
 
 model TicketType {
-  id      String @id @default(cuid())
-  eventId String
-  event   Event  @relation(fields: [eventId], references: [id])
-  slug    String                          // "standard", "vip" — unique par événement
-  name    String
-  price   Int                             // FCFA, 0 = gratuit
-  places  Int                             // capacité totale (front : "remaining")
-  color   String?
-  designId String?                        // design appliqué à ce type (mode PER_TYPE), sinon celui de l'événement
-  design  TicketDesign? @relation("TypeDesign", fields: [designId], references: [id])
-  tickets Ticket[]
+  id          String        @id @default(cuid())
+  eventId     String
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  slug        String // "standard", "vip" — unique par événement
+  name        String
+  description String?
+  price       Int // FCFA, 0 = gratuit
+  places      Int // capacité totale
+  color       String?
+  designId    String?
+  design      TicketDesign? @relation("TypeDesign", fields: [designId], references: [id])
+  tickets     Ticket[]
+
   @@unique([eventId, slug])
   @@unique([eventId, name])
 }
 
 model Order {
-  id          String      @id @default(cuid())
-  number      String      @unique        // KE20261208-4821
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  eventId     String
-  subtotal    Int
-  discount    Int
-  serviceFee  Int
-  methodFee   Int
-  total       Int
-  promoCode   String?
-  status      OrderStatus @default(PENDING)
-  buyerName   String
-  buyerEmail  String
-  buyerPhone  String?
-  createdAt   DateTime    @default(now())
-  tickets     Ticket[]
-  payments    Payment[]
+  id         String      @id @default(cuid())
+  number     String      @unique // KE20261208-4821
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  eventId    String
+  event      Event       @relation(fields: [eventId], references: [id])
+  subtotal   Int
+  discount   Int
+  serviceFee Int
+  methodFee  Int
+  total      Int
+  promoCode  String?
+  method     PayMethod
+  status     OrderStatus @default(PENDING)
+  expiresAt  DateTime? // réservation : libérée si non payée à cette date
+  buyerName  String
+  buyerEmail String
+  buyerPhone String?
+  createdAt  DateTime    @default(now())
+  tickets    Ticket[]
+  payments   Payment[]
+
+  @@index([status, expiresAt])
+  @@index([userId])
 }
 
 model Ticket {
-  id           String       @id @default(cuid())
-  number       String       @unique       // KEV-20261208-0001 (séquence par jour en base)
-  qrSecret     String                      // sert à signer le QR, régénéré au transfert
-  orderId      String
-  order        Order        @relation(fields: [orderId], references: [id])
-  eventId      String
-  event        Event        @relation(fields: [eventId], references: [id])
-  ticketTypeId String
-  ticketType   TicketType   @relation(fields: [ticketTypeId], references: [id])
-  ownerId      String?                     // null si compte supprimé (anonymisé)
-  owner        User?        @relation(fields: [ownerId], references: [id])
+  id              String        @id @default(cuid())
+  number          String        @unique // KEV-20261208-0001 (séquence par jour en base)
+  qrSecret        String // sert à signer le QR, régénéré au transfert
+  orderId         String
+  order           Order         @relation(fields: [orderId], references: [id])
+  eventId         String
+  event           Event         @relation(fields: [eventId], references: [id])
+  ticketTypeId    String
+  ticketType      TicketType    @relation(fields: [ticketTypeId], references: [id])
+  ownerId         String? // null si compte supprimé (anonymisé)
+  owner           User?         @relation(fields: [ownerId], references: [id])
   participantName String
-  designId     String?                     // design FIGÉ à l'achat ; modifiable seulement via « Appliquer aux billets déjà vendus »
-  design       TicketDesign? @relation(fields: [designId], references: [id])
-  price        Int
-  status       TicketStatus @default(VALID)
-  usedAt       DateTime?
-  usedById     String?
-  createdAt    DateTime     @default(now())
-  payment      Payment?
-  refunds      RefundRequest[]
+  designId        String? // design FIGÉ à l'achat
+  design          TicketDesign? @relation(fields: [designId], references: [id])
+  price           Int
+  status          TicketStatus  @default(PENDING)
+  usedAt          DateTime?
+  usedById        String?
+  createdAt       DateTime      @default(now())
+  payment         Payment?
+  refunds         RefundRequest[]
+
   @@index([eventId, status])
+  @@index([ticketTypeId, status])
+  @@index([ownerId])
 }
 
 model Payment {
-  id        String        @id @default(cuid())
-  ref       String        @unique
-  orderId   String
-  order     Order         @relation(fields: [orderId], references: [id])
-  ticketId  String?       @unique
-  ticket    Ticket?       @relation(fields: [ticketId], references: [id])
-  method    PayMethod
-  amount    Int
-  status    PaymentStatus @default(PENDING)
+  id          String        @id @default(cuid())
+  ref         String        @unique
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id])
+  ticketId    String?       @unique
+  ticket      Ticket?       @relation(fields: [ticketId], references: [id])
+  method      PayMethod
+  amount      Int // prix du billet (sans frais) : base de la commission
+  commission  Int           @default(0) // figée à la confirmation (taux du moment)
+  status      PaymentStatus @default(PENDING)
   providerRef String?
-  createdAt DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+  confirmedAt DateTime?
+
+  @@index([orderId])
+  @@index([status])
+}
+
+// Événements du prestataire déjà traités (idempotence des webhooks)
+model WebhookEvent {
+  id         String   @id // identifiant d'événement fourni par le prestataire
+  receivedAt DateTime @default(now())
 }
 
 model RefundRequest {
@@ -211,6 +299,8 @@ model RefundRequest {
   decidedById  String?
   decidedAt    DateTime?
   createdAt    DateTime     @default(now())
+
+  @@index([status])
 }
 
 model PromoCode {
@@ -218,42 +308,40 @@ model PromoCode {
   code      String
   pct       Int
   eventId   String
-  event     Event     @relation(fields: [eventId], references: [id])
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
   maxUses   Int?
   uses      Int       @default(0)
   expiresAt DateTime?
+
   @@unique([eventId, code])
 }
 
 model Favorite {
   userId  String
   eventId String
-  user    User  @relation(fields: [userId], references: [id])
-  event   Event @relation(fields: [eventId], references: [id])
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
   @@id([userId, eventId])
 }
 
 model Payout {
-  id          String   @id @default(cuid())
-  organizerId String
-  withdrawalId String? @unique
-  amount      Int
-  createdAt   DateTime @default(now())
-  createdById String
-}
+  id           String   @id @default(cuid())
+  organizerId  String
+  withdrawalId String?  @unique
+  amount       Int
+  createdAt    DateTime @default(now())
+  createdById  String
 
-enum WithdrawalStatus {
-  PENDING
-  PAID
-  REJECTED
+  @@index([organizerId])
 }
 
 model Withdrawal {
   id          String           @id @default(cuid())
   organizerId String
-  amount      Int              // FCFA, entier, >= 5000
-  method      String           // Wave | Orange Money | MTN MoMo | Moov Money
-  phone       String           // 10 chiffres
+  amount      Int // FCFA, entier, >= 5000
+  method      String // Wave | Orange Money | MTN MoMo | Moov Money
+  phone       String // 10 chiffres
   status      WithdrawalStatus @default(PENDING)
   requestedAt DateTime         @default(now())
   decidedAt   DateTime?
@@ -264,25 +352,33 @@ model Withdrawal {
 
 model ActivityLog {
   id        String   @id @default(cuid())
+  userId    String?
   userName  String
   action    String
   details   String
   device    String
   ok        Boolean  @default(true)
   createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model PasswordReset {
   id        String    @id @default(cuid())
   email     String
   codeHash  String
+  attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
+
+  @@index([email])
 }
+
 model Setting {
   key   String @id
   value String
 }
+
 model SupportMessage {
   id        String   @id @default(cuid())
   name      String
@@ -292,27 +388,53 @@ model SupportMessage {
   createdAt DateTime @default(now())
 }
 
-enum DesignMode {
-  ALL
-  PER_TYPE
+// Compteur de numéros de billets par jour (évite count+1)
+model DailySequence {
+  day String @id // AAAAMMJJ
+  n   Int    @default(0)
 }
 
 // Design d'un billet (front : window.TicketDesign). Les anciennes versions restent en base : les billets déjà vendus les référencent.
 model TicketDesign {
-  id         String   @id @default(cuid())
-  eventId    String
-  event      Event    @relation(fields: [eventId], references: [id])
-  isCurrent  Boolean  @default(true)       // false = archivé (garde les billets déjà émis)
-  color      String                        // #rrggbb, assombri côté serveur si contraste avec le blanc < 4.5
-  pattern    String                        // vagues | cercles | rayures | aucun
-  label      String   @default("")         // max 28 caractères
-  showPrice  Boolean  @default(true)
-  imageUrl   String?                       // image de fond facultative (JPEG/PNG/WebP, 2 Mo max, stockée en objet)
-  imageTint  String   @default("none")   // none (photo seule) | dark | color
-  stubMode   String   @default("photo")  // photo | color | image2 (talon QR)
-  stubImageUrl String?                    // autre photo du talon (si stubMode = image2)
-  createdAt  DateTime @default(now())
-  typeUses   TicketType[] @relation("TypeDesign")
-  tickets    Ticket[]
+  id           String       @id @default(cuid())
+  eventId      String
+  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  isCurrent    Boolean      @default(true)
+  color        String
+  pattern      String
+  label        String       @default("")
+  showPrice    Boolean      @default(true)
+  imageUrl     String?
+  imageTint    String       @default("none")
+  stubMode     String       @default("photo")
+  stubImageUrl String?
+  createdAt    DateTime     @default(now())
+  typeUses     TicketType[] @relation("TypeDesign")
+  tickets      Ticket[]
+
   @@index([eventId])
+}
+
+// Codes de secours de la double authentification (stockés hachés, à usage unique)
+model RecoveryCode {
+  id     String    @id @default(cuid())
+  userId String
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hash   String
+  usedAt DateTime?
+
+  @@index([userId])
+}
+
+// Images téléversées (affiches d'événements, fonds de billets). Ré-encodées côté serveur en WebP.
+model Image {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  mime      String
+  bytes     Bytes
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@index([ownerId])
 }

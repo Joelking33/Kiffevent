@@ -1,6 +1,7 @@
 /* inscription.html — création d'un compte client */
-(function () {
+(async function () {
   "use strict";
+  await ClientAPI.ready();
   const U = ClientUI, V = ClientAPI.Validate, M = ClientAPI.MESSAGES, form = document.getElementById("signupForm");
   if (ClientAPI.currentUser()) { U.goAfterLogin("mes-billets.html"); return; }
   const next = new URLSearchParams(location.search).get("next");

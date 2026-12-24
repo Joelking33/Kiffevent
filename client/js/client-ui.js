@@ -19,7 +19,8 @@
   function readable(h) { var n = 0; while (contrastWhite(h) < 4.5 && n++ < 20) h = darken(h, .08); return h; }
 
   var TINTS = ["none", "dark", "color"], STUBS = ["photo", "color", "image2"];
-  function okImg(v) { return typeof v === "string" && v.length < 450000 && IMG_RE.test(v) ? v : null; }
+  function apiImgRe() { var b = window.KiffAPI && KiffAPI.base; return b ? new RegExp("^" + b.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + "\\/images\\/[a-z0-9]{20,40}$") : null; }
+  function okImg(v) { if (typeof v !== "string") return null; if (v.length < 450000 && IMG_RE.test(v)) return v; var r = apiImgRe(); return r && v.length < 300 && r.test(v) ? v : null; }
   function clean(d, fallbackLabel) {
     d = d || {};
     var c = okColor(d.color) ? d.color.toLowerCase() : DEFAULT.color, img = okImg(d.image), img2 = okImg(d.stubImage);
@@ -241,7 +242,7 @@
     return { el: ov.firstChild, close };
   }
 
-  document.addEventListener("DOMContentLoaded", mountAuthNav);
+  document.addEventListener("DOMContentLoaded", () => { if (window.KiffAPI && KiffAPI.isApi()) ClientAPI.ready().then(mountAuthNav); else mountAuthNav(); });
 
   /* Fichier agenda (.ics) : heure locale flottante, durée par défaut 4 h */
   function downloadIcs(ev, ticket) {

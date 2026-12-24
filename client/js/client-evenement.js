@@ -18,6 +18,7 @@
   const fcfa = KIFF.fcfa;
 
   const root = document.getElementById("evRoot");
+  await ClientAPI.ready();
   let ev = null;
   try { ev = await ClientAPI.getEvent(new URLSearchParams(location.search).get("id")); } catch (_) { ev = null; }
 

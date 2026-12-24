@@ -12,7 +12,16 @@ Billetterie événementielle (HTML/CSS/JS sans framework). Chaque espace est iso
 
 Circuit : l'organisateur crée un événement → l'admin le valide → il apparaît côté client → le client achète (billets + QR) → le staff affecté scanne → l'organisateur voit ventes et paiements → l'admin gère remboursements et versements.
 
-Données de démonstration en `localStorage` (voir `shared/data-contract.md` et `docs/API.md`). La caméra du scanner exige HTTPS ou localhost.
+## Deux modes de fonctionnement
+
+- **Mode API (réel)** : le front parle au backend (`backend/`, PostgreSQL). Comptes, événements, billets, QR, scan, finances : tout est vérifié par le serveur. C'est le mode par défaut sur `localhost` (API attendue sur `http://localhost:4000`) et en production (URL fixée par `node scripts/set-api-url.mjs https://api.votredomaine.ci`).
+- **Mode démo** : ancien fonctionnement 100 % navigateur (`localStorage`), utilisé par les tests front et les maquettes. Pour le forcer : `localStorage.setItem("kiffevent:apiBase", "demo")` dans la console du navigateur ; pour le quitter : `localStorage.removeItem("kiffevent:apiBase")`.
+
+**Démarrer tout en local** : voir `backend/README.md` (base PostgreSQL + `npm run dev`), puis `python3 -m http.server 5500` à la racine et ouvrir http://localhost:5500/ (ajoutez `http://localhost:5500` à `ALLOWED_ORIGINS` dans `backend/.env`). Chaque espace charge `js/config.js` et `js/api.js` : ces deux fichiers sont des **copies** de `shared/config.src.js` et `shared/api.src.js` — modifiez la source puis lancez `node scripts/sync-api.mjs` (la CI vérifie la synchro).
+
+Déploiement, sécurité, e-mail : `docs/DEPLOIEMENT.md`, `docs/SECURITE.md`, `backend/README.md`.
+
+Données de démonstration (mode démo) en `localStorage` (voir `shared/data-contract.md` et `docs/API.md`). La caméra du scanner exige HTTPS ou localhost.
 Lancer en local : `python3 -m http.server 8781` à la racine, puis http://localhost:8781/ . Tests : `tests/e2e.js`.
 
 Limites connues du mode démo : paiement simulé, mot de passe oublié affiché à l'écran, mots de passe hachés dans le navigateur, textes légaux génériques à faire valider, sécurité réelle = backend.

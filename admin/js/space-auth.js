@@ -39,7 +39,12 @@
     return "dj:" + (h >>> 0).toString(16);
   }
 
-  function session() { var s = read(SESSION_KEY, null); return s && (s.email || s.id) ? s : null; }
+  /* Mode API : la session est un cookie HttpOnly côté serveur ; le JS ne garde en mémoire (jamais dans localStorage) que l'utilisateur renvoyé par GET /me. */
+  function isApi() { return !!(window.KiffAPI && window.KiffAPI.isApi()); }
+  var cached = null;
+  function mapUser(u) { return { id: u.id, name: u.name, email: u.email, role: u.role, company: u.company || "", organizerId: u.organizerId || null, assignedEventIds: u.assignedEventIds || [], mfaEnabled: !!u.mfaEnabled, mfaSetupRequired: !!u.mfaSetupRequired }; }
+
+  function session() { if (isApi()) return cached && cached.role === ROLE ? cached : null; var s = read(SESSION_KEY, null); return s && (s.email || s.id) ? s : null; }
   function open(acc) {
     write(SESSION_KEY, { id: acc.id, name: acc.name, email: acc.email, role: acc.role, organizerId: acc.organizerId || null,
       company: acc.company || "", assignedEventIds: acc.assignedEventIds || [], at: new Date().toISOString() });
@@ -57,7 +62,25 @@
   }
 
   var Auth = {
-    role: ROLE, Validate: Validate, MSG: MSG, session: session,
+    role: ROLE, Validate: Validate, MSG: MSG, session: session, isApi: isApi,
+    // --- Mode API ---
+    fetchMe: async function () {
+      try { var r = await KiffAPI.get("/me"); cached = mapUser(r.user); return cached; }
+      catch (e) { if (e.status === 401) { cached = null; return null; } throw e; }
+    },
+    apiLogin: async function (email, password, extra) {
+      var body = { email: String(email || "").trim(), password: password, role: ROLE };
+      if (extra && extra.otp) body.otp = extra.otp; if (extra && extra.recovery) body.recovery = extra.recovery;
+      var r = await KiffAPI.post("/auth/login", body); cached = mapUser(r.user); return cached;
+    },
+    apiBootstrap: async function (f) {
+      await KiffAPI.post("/admin/bootstrap", { token: f.token, name: f.name, email: f.email, phone: f.phone || "", password: f.password });
+      return Auth.apiLogin(f.email, f.password);
+    },
+    apiForgot: function (email) { return KiffAPI.post("/auth/forgot", { email: String(email || "").trim() }); },
+    apiReset: function (email, code, password) { return KiffAPI.post("/auth/reset", { email: String(email || "").trim(), code: code, password: password }); },
+    apiLogout: async function () { try { await KiffAPI.post("/auth/logout", {}); } catch (_) {} cached = null; },
+
     hasAccount: function () { return accounts().some(function (a) { return a.role === ROLE; }); },
 
     // Connexion / inscription Google (organisateur). Ici le jeton est seulement décodé : le BACKEND doit le vérifier (POST /auth/google).

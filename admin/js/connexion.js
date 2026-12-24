@@ -5,23 +5,31 @@
   var $ = function (s) { return document.querySelector(s); };
   var params = new URLSearchParams(location.search);
   var dest = A.safeNext(params.get("next"), HOME);
-  if (A.session()) { location.replace(dest); return; }
+  var API = A.isApi();
+  var MFA_PAGE = "double-authentification.html";
+  /* Mode API : si le serveur reconnaît déjà une session de ce rôle, on entre directement. */
+  if (API) A.fetchMe().then(function (u) { if (u && u.role === ROLE) location.replace(u.mfaSetupRequired ? MFA_PAGE : dest); }, function () {});
+  if (!API && A.session()) { location.replace(dest); return; }
 
   var loginForm = $("#loginForm"), regForm = $("#regForm");
   if (!loginForm) return;                                  // espace Staff : accès par lien uniquement
-  var canRegister = ROLE === "ORGANIZER" || (ROLE === "ADMIN" && !A.hasAccount());
-  var firstRun = ROLE === "ADMIN" && !A.hasAccount();
+  var canRegister = ROLE === "ORGANIZER" || (ROLE === "ADMIN" && (API || !A.hasAccount()));
+  var firstRun = ROLE === "ADMIN" && !API && !A.hasAccount();
+  var boot = API && ROLE === "ADMIN";                      // API : création du premier administrateur avec le jeton serveur
+  var forgotForm = $("#forgotForm"), forgotStep = 1, pendingMfa = false;
 
   function banner(form, msg, ok) { var b = form.querySelector(".banner"); b.hidden = !msg; b.textContent = msg || ""; b.className = "banner" + (ok ? " ok" : ""); }
   function fieldErr(form, name, msg) { var i = form.elements[name]; if (!i) return; i.setAttribute("aria-invalid", msg ? "true" : "false"); var e = form.querySelector('[data-err="' + name + '"]'); if (e) e.textContent = msg || ""; }
   function clear(form) { Array.prototype.forEach.call(form.elements, function (i) { if (i.name) fieldErr(form, i.name, ""); }); banner(form, ""); }
+  function applyFields(form, err) { var any = false; (err && err.fields || []).forEach(function (f) { var n = String(f.path || "").split(".").pop(); if (form.elements[n]) { fieldErr(form, n, f.message); any = true; } }); return any; }
   function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.textContent; btn.textContent = label; } else btn.textContent = btn.dataset.l || btn.textContent; }
 
   function show(which) {
-    loginForm.hidden = which !== "login"; if (regForm) regForm.hidden = which !== "reg";
+    loginForm.hidden = which !== "login"; if (regForm) regForm.hidden = which !== "reg"; if (forgotForm) forgotForm.hidden = which !== "forgot";
+    if (which === "forgot") { $("#title").textContent = "Mot de passe oublié"; $("#sub").textContent = "Saisissez votre adresse e-mail : un code à 6 chiffres vous sera envoyé."; $("#switchTxt").textContent = ""; return; }
     var t = $("#title"), s = $("#sub"), sw = $("#switchTxt");
-    if (which === "reg") { t.textContent = firstRun ? "Créer le compte administrateur" : "Créer un compte organisateur"; s.textContent = firstRun ? "Premier lancement : ce compte aura tous les droits. Il ne pourra plus être créé ensuite." : "Publiez vos événements et gérez votre billetterie."; sw.innerHTML = firstRun ? "" : 'Déjà un compte ? <button type="button" id="goLogin">Se connecter</button>'; }
-    else { t.textContent = "Connexion"; s.textContent = { ADMIN: "Accès réservé à l'équipe d'administration.", ORGANIZER: "Connectez-vous à votre espace organisateur.", STAFF: "Connectez-vous avec les identifiants remis par votre organisateur." }[ROLE]; sw.innerHTML = canRegister && !firstRun ? 'Pas encore de compte ? <button type="button" id="goReg">Créer un compte</button>' : ""; }
+    if (which === "reg") { t.textContent = firstRun ? "Créer le compte administrateur" : "Créer un compte organisateur"; s.textContent = firstRun ? "Premier lancement : ce compte aura tous les droits. Il ne pourra plus être créé ensuite." : "Publiez vos événements et gérez votre billetterie."; sw.innerHTML = firstRun ? "" : 'Déjà un compte ? <button type="button" id="goLogin">Se connecter</button>'; var tf = $("#tokenField"); if (tf) tf.hidden = !boot; }
+    else { t.textContent = "Connexion"; s.textContent = { ADMIN: "Accès réservé à l'équipe d'administration.", ORGANIZER: "Connectez-vous à votre espace organisateur.", STAFF: "Connectez-vous avec les identifiants remis par votre organisateur." }[ROLE]; sw.innerHTML = boot ? 'Premier lancement ? <button type="button" id="goReg">Créer le compte administrateur</button>' : canRegister && !firstRun ? 'Pas encore de compte ? <button type="button" id="goReg">Créer un compte</button>' : ""; var fl = $("#forgotLink"); if (fl) fl.hidden = !API; }
     var g1 = $("#goLogin"), g2 = $("#goReg"); if (g1) g1.onclick = function () { show("login"); }; if (g2) g2.onclick = function () { show("reg"); };
   }
   show(firstRun ? "reg" : "login");
@@ -31,10 +39,24 @@
     var email = loginForm.elements.email.value, pw = loginForm.elements.password.value, bad = false;
     if (!A.Validate.email(email)) { fieldErr(loginForm, "email", A.MSG.email); bad = true; }
     if (!pw) { fieldErr(loginForm, "password", "Saisissez votre mot de passe."); bad = true; }
+    var extra = null;
+    if (API && pendingMfa) {
+      var rec = !$("#recField").hidden, otp = loginForm.elements.otp.value.trim(), rc = loginForm.elements.recovery.value.trim();
+      if (!rec && !/^\d{6}$/.test(otp)) { fieldErr(loginForm, "otp", "Saisissez le code à 6 chiffres."); bad = true; }
+      if (rec && !rc) { fieldErr(loginForm, "recovery", "Saisissez un code de secours."); bad = true; }
+      extra = rec ? { recovery: rc } : { otp: otp };
+    }
     if (bad) return;
     var btn = loginForm.querySelector("button[type=submit]"); busy(btn, true, "Connexion…");
-    try { await A.login(email, pw); location.href = dest; }
-    catch (err) { banner(loginForm, err.message || "Connexion impossible."); busy(btn, false); }
+    try {
+      if (API) { var u = await A.apiLogin(email, pw, extra); location.href = u.mfaSetupRequired ? MFA_PAGE : dest; }
+      else { await A.login(email, pw); location.href = dest; }
+    }
+    catch (err) {
+      if (API && err.code === "MFA_REQUIRED") { pendingMfa = true; $("#mfaField").hidden = false; $("#mfaSwitch").hidden = false; loginForm.elements.otp.focus(); banner(loginForm, err.message); }
+      else banner(loginForm, err.message || "Connexion impossible.");
+      busy(btn, false);
+    }
   });
 
   if (regForm) regForm.addEventListener("submit", async function (e) {
@@ -48,11 +70,40 @@
     if ((ROLE !== "ORGANIZER" || String(f.phone).trim()) && !A.Validate.phone(f.phone)) { fieldErr(regForm, "phone", A.MSG.phone); bad = true; }
     if (!A.Validate.password(f.password)) { fieldErr(regForm, "password", A.MSG.password); bad = true; }
     else if (regForm.elements.confirm && f.password !== f.confirm) { fieldErr(regForm, "confirm", "Les mots de passe ne correspondent pas."); bad = true; }
+    if (boot && !String(f.token || "").trim()) { fieldErr(regForm, "token", "Saisissez le jeton de premier lancement."); bad = true; }
     if (bad) return;
     var btn = regForm.querySelector("button[type=submit]"); busy(btn, true, "Création…");
-    try { if (firstRun) await A.setupFirstAdmin(f); else await A.registerOrganizer(f); location.href = dest; }
-    catch (err) { banner(regForm, err.message || "Création impossible."); busy(btn, false); }
+    try {
+      if (boot) { var nu = await A.apiBootstrap(f); location.href = nu.mfaSetupRequired ? MFA_PAGE : dest; return; }
+      if (firstRun) await A.setupFirstAdmin(f); else await A.registerOrganizer(f); location.href = dest;
+    }
+    catch (err) { if (!applyFields(regForm, err) || !err.fields) banner(regForm, err.message || "Création impossible."); busy(btn, false); }
   });
+
+  // Mode API : code de secours, mot de passe oublié
+  if (API && ROLE === "ADMIN") {
+    $("#useRecovery").addEventListener("click", function () { $("#mfaField").hidden = true; $("#recField").hidden = false; $("#mfaSwitch").hidden = true; loginForm.elements.recovery.focus(); });
+    $("#goForgot").addEventListener("click", function () { forgotStep = 1; $("#forgotStep2").hidden = true; forgotForm.querySelector("button[type=submit]").textContent = "Envoyer le code"; clear(forgotForm); show("forgot"); });
+    $("#forgotBack").addEventListener("click", function () { show("login"); });
+    forgotForm.addEventListener("submit", async function (e) {
+      e.preventDefault(); clear(forgotForm);
+      var em = forgotForm.elements.email.value, btn = forgotForm.querySelector("button[type=submit]");
+      if (!A.Validate.email(em)) { fieldErr(forgotForm, "email", A.MSG.email); return; }
+      if (forgotStep === 1) {
+        busy(btn, true, "Envoi…");
+        try { await A.apiForgot(em); forgotStep = 2; $("#forgotStep2").hidden = false; busy(btn, false); btn.textContent = "Réinitialiser le mot de passe"; banner(forgotForm, "Si un compte existe pour cette adresse, un code vient d'être envoyé (valable 15 minutes).", true); }
+        catch (err) { banner(forgotForm, err.message); busy(btn, false); }
+        return;
+      }
+      var code = forgotForm.elements.code.value.trim(), pw = forgotForm.elements.password.value, bad = false;
+      if (!/^\d{6}$/.test(code)) { fieldErr(forgotForm, "code", "Saisissez le code à 6 chiffres."); bad = true; }
+      if (!A.Validate.password(pw)) { fieldErr(forgotForm, "password", A.MSG.password); bad = true; }
+      if (bad) return;
+      busy(btn, true, "Enregistrement…");
+      try { await A.apiReset(em, code, pw); busy(btn, false); forgotForm.reset(); show("login"); banner(loginForm, "Mot de passe modifié. Vous pouvez vous connecter.", true); }
+      catch (err) { if (!applyFields(forgotForm, err)) banner(forgotForm, err.message); busy(btn, false); }
+    });
+  }
 
   // Continuer avec Google (organisateur)
   var gbox = $("#googleBox");

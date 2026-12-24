@@ -15,6 +15,11 @@
   function norm(s) { return String(s || "").trim().toLowerCase(); }
   function fail(code, msg) { var e = new Error(msg); e.code = code; return e; }
 
+  /* ---- Mode API : session = cookie HttpOnly côté serveur ; seul le profil public est gardé EN MÉMOIRE (rien dans localStorage) ---- */
+  var API = !!(window.KiffAPI && window.KiffAPI.isApi()), cur = null;
+  function apiUser(u) { return u && u.role === ROLE ? { id: u.id, name: u.name, email: u.email, phone: u.phone || "", role: u.role, company: u.company || "", mfaEnabled: !!u.mfaEnabled } : null; }
+  function setCur(r) { cur = apiUser(r && r.user); if (!cur && r && r.user) throw fail("BAD_CREDENTIALS", "Ce compte n'est pas un compte organisateur."); return cur; }
+
   var Validate = {
     email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim()); },
     phoneClean: function (v) { return String(v || "").replace(/[\s.\-()]/g, "").replace(/^(\+|00)225/, ""); },
@@ -39,7 +44,7 @@
     return "dj:" + (h >>> 0).toString(16);
   }
 
-  function session() { var s = read(SESSION_KEY, null); return s && (s.email || s.id) ? s : null; }
+  function session() { if (API) return cur; var s = read(SESSION_KEY, null); return s && (s.email || s.id) ? s : null; }
   function open(acc) {
     write(SESSION_KEY, {
       id: acc.id, name: acc.name, email: acc.email, role: acc.role, organizerId: acc.organizerId || null,
@@ -65,8 +70,20 @@
     hasAccount: function () { return accounts().some(function (a) { return a.role === ROLE; }); },
 
     // Connexion / inscription Google (organisateur). Ici le jeton est seulement décodé : le BACKEND doit le vérifier (POST /auth/google).
+    api: API,
+    // Mode API : relit la session auprès du serveur (cookie). Renvoie le profil ou null.
+    async init() {
+      if (!API) return session();
+      try { setCur(await KiffAPI.get("/me")); } catch (e) { cur = null; if (e.status !== 401 && e.status !== 403) throw e; }
+      return cur;
+    },
+    async forgot(email) { return KiffAPI.post("/auth/forgot", { email: String(email).trim() }); },
+    async resetPassword(email, code, password) { return KiffAPI.post("/auth/reset", { email: String(email).trim(), code: String(code).trim(), password: password }); },
+    async updateProfile(patch) { setCur(await KiffAPI.patch("/me", patch)); return cur; },
+
     async loginWithGoogle(credential) {
       if (ROLE !== "ORGANIZER") throw fail("FORBIDDEN", "Action non autorisée.");
+      if (API) return setCur(await KiffAPI.post("/auth/google", { credential: credential, role: "ORGANIZER" }));
       var c; try { c = JSON.parse(decodeURIComponent(escape(atob(String(credential).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch (_) { throw fail("BAD_TOKEN", "Connexion Google impossible. Réessayez."); }
       var cid = window.KIFF_CONFIG && KIFF_CONFIG.googleClientId;
       if (!cid || c.aud !== cid || !/^(https:\/\/)?accounts\.google\.com$/.test(c.iss || "") || c.exp * 1000 < Date.now()) throw fail("BAD_TOKEN", "Connexion Google refusée (jeton invalide ou expiré).");
@@ -82,7 +99,9 @@
       return open(acc);
     },
 
-    async login(email, password) {
+    // extra = { otp } ou { recovery } après une réponse 401 MFA_REQUIRED
+    async login(email, password, extra) {
+      if (API) { var b = { email: String(email).trim(), password: password, role: ROLE }; if (extra && extra.otp) b.otp = extra.otp; if (extra && extra.recovery) b.recovery = extra.recovery; return setCur(await KiffAPI.post("/auth/login", b)); }
       var acc = accounts().find(function (a) { return norm(a.email) === norm(email); });
       var bad = fail("BAD_CREDENTIALS", "E-mail ou mot de passe incorrect.");
       if (!acc || (acc.role || "CLIENT") !== ROLE) throw bad;
@@ -103,6 +122,7 @@
     },
     async registerOrganizer(f) {
       if (ROLE !== "ORGANIZER") throw fail("FORBIDDEN", "Action non autorisée.");
+      if (API) { var b = { company: String(f.company || "").trim(), name: String(f.name || "").trim(), email: String(f.email || "").trim(), password: f.password }; if (String(f.phone || "").trim()) b.phone = f.phone; return setCur(await KiffAPI.post("/auth/register-organizer", b)); }
       if (!String(f.company || "").trim()) throw fail("INVALID_COMPANY", "Indiquez le nom de votre organisation.");
       return create(f, { role: "ORGANIZER", company: String(f.company).trim(), isVerified: false });
     },
@@ -178,7 +198,7 @@
       if (!acc || acc.status === "DISABLED" || acc.status === "SUSPENDED" || (ROLE === "STAFF" && (acc.sv || 0) !== (s.sv || 0))) { Auth.logout(); return null; }
       s.assignedEventIds = acc.assignedEventIds || []; s.name = acc.name; write(SESSION_KEY, s); return s;
     },
-    logout: function () { try { localStorage.removeItem(SESSION_KEY); } catch (_) { } },
+    logout: function () { if (API) { cur = null; return KiffAPI.post("/auth/logout").catch(function () { }); } try { localStorage.removeItem(SESSION_KEY); } catch (_) { } },
 
     // Redirige vers la page de connexion si aucune session ; renvoie la session sinon
     guard: function (loginUrl) {

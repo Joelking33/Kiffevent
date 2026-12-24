@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: http://localhost:4000; connect-src 'self' http://localhost:4000 https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Double authentification — KiffEvent</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/auth.css">
+
+    <script src="js/config.js"></script><script src="js/api.js"></script>
+    <script src="js/space-auth.js" data-role="ADMIN" data-session="kiffevent:session:admin"></script>
+    <script src="js/space-guard.js"></script>
+</head>
+
+<body class="auth">
+    <main class="auth-card">
+        <div class="auth-logo"><img src="../assets/logos/kiffevent-mark-white.svg" alt="">KiffEvent</div>
+        <span class="auth-badge">Espace Administration</span>
+        <h1 id="title">Double authentification</h1>
+        <p class="sub" id="sub">Pour protéger les versements et les comptes, la double authentification est obligatoire pour les administrateurs.</p>
+        <div class="banner" id="mfaBanner" hidden role="alert"></div>
+        <form id="pwForm" novalidate>
+            <div class="f"><label for="m-password">Votre mot de passe</label><input id="m-password" name="password"
+                    type="password" autocomplete="current-password"><span class="err" data-err="password" role="alert"></span></div>
+            <button class="btn-main" type="submit">Commencer l'activation</button>
+        </form>
+        <form id="codeForm" novalidate hidden>
+            <p class="sub" style="margin-top:0">1. Scannez ce QR code avec votre application d'authentification (Google Authenticator, Authy, Microsoft Authenticator…).</p>
+            <div style="text-align:center;margin:12px 0"><canvas id="mfaQr" aria-label="QR code de configuration"></canvas></div>
+            <p class="sub">Sinon, saisissez cette clé manuellement : <code id="mfaSecret" style="word-break:break-all;font-weight:700"></code></p>
+            <div class="f"><label for="m-code">2. Code à 6 chiffres affiché par l'application</label><input id="m-code" name="code" type="text"
+                    inputmode="numeric" autocomplete="one-time-code" maxlength="6"><span class="err" data-err="code" role="alert"></span></div>
+            <button class="btn-main" type="submit">Activer la double authentification</button>
+        </form>
+        <div id="doneBox" hidden>
+            <p class="sub" style="margin-top:0"><strong>Conservez ces 8 codes de secours.</strong> Chacun ne sert qu'une fois, en cas de perte de votre téléphone. Ils ne seront plus jamais affichés.</p>
+            <ul id="recoveryList" style="list-style:none;padding:0;margin:12px 0;columns:2;font-family:monospace;font-size:16px;font-weight:700;letter-spacing:.06em"></ul>
+            <a class="btn-main" id="doneGo" href="tableau-de-bord.html" style="display:block;text-align:center;text-decoration:none">J'ai conservé mes codes, continuer</a>
+        </div>
+        <div id="alreadyBox" hidden>
+            <a class="btn-main" href="tableau-de-bord.html" style="display:block;text-align:center;text-decoration:none">Retour au tableau de bord</a>
+        </div>
+    </main>
+    <script src="js/vendor/qrcode-generator.js"></script>
+    <script src="js/qr-helpers.js"></script>
+    <script src="js/mfa.js"></script>
+</body>
+
+</html>

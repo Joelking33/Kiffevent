@@ -20,6 +20,7 @@
   /* Source unique : js/client-data.js (window.KIFF.events), la même que la fiche et la commande.
      Les événements créés par un organisateur (localStorage « kiffevent:createdEvents ») y sont déjà fusionnés. */
   const CAT_KEY = {'Concerts':'concerts','Sport':'sport','Théâtre':'theatre','Conférences':'conferences','Festivals':'festivals','Formation':'formation'};
+  await ClientAPI.ready();
   const today = new Date(); today.setHours(0,0,0,0);
   let SRC = [];
   try { SRC = await ClientAPI.getEvents(); }

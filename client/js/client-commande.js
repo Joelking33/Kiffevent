@@ -3,8 +3,10 @@
    Lit le panier transmis par la page événement (sessionStorage),
    fait avancer les 4 étapes et simule un paiement (100% front-end).
    ========================================================== */
-(function () {
+(async function () {
   "use strict";
+  await ClientAPI.ready();
+  const API_MODE = KiffAPI.isApi();
 
   /* ---------- Outils ---------- */
   const $ = (s, c = document) => c.querySelector(s);
@@ -30,7 +32,8 @@
     { id: "paypal", name: "PayPal", tag: "secure", fee: 500, color: "#003087", glyph: "PP" },
     { id: "virement", name: "Virement bancaire", tag: "secure", fee: 0, color: "#495164", glyph: "VB" }
   ];
-  const ALL_METHODS = METHODS.concat(MORE_METHODS);
+  // En mode API seuls les moyens connus du serveur sont proposés (PayPal / virement : pas de support côté API).
+  const ALL_METHODS = API_MODE ? METHODS.slice() : METHODS.concat(MORE_METHODS);
 
   /* ---------- Panier transmis par la page événement ---------- */
   const qId = new URLSearchParams(location.search).get("id");
@@ -58,9 +61,10 @@
     accept: false,
     method: "wave",
     moreOpen: false,
-    promo: "", promoPct: 0, promoMsg: "",
+    promo: "", promoPct: 0, promoMsg: "", promoPending: false,
     order: null
   };
+  if (API_MODE && !ALL_METHODS.some(m => m.id === state.method)) state.method = "wave";
 
   function persist() {
     try { sessionStorage.setItem(SKEY, JSON.stringify(state)); } catch (_) {}
@@ -300,14 +304,14 @@
       <p class="co-sub">Toutes les transactions sont sécurisées et cryptées.</p>
       <div class="co-pm-list">
         ${METHODS.map(pmRow).join("")}
-        <button class="co-more-toggle" type="button" id="moreToggle" aria-expanded="${state.moreOpen}">
+        ${API_MODE ? "" : `<button class="co-more-toggle" type="button" id="moreToggle" aria-expanded="${state.moreOpen}">
           <span class="co-pm-logo">${ico("dots")}</span>
           <span class="co-pm-info"><strong>Autres moyens</strong><span class="co-pm-sub" style="display:block">PayPal, virement bancaire, etc.</span></span>
           <svg class="c-i co-chev"><use href="#c-chev-r"/></svg>
         </button>
         <div class="co-pm-more ${state.moreOpen ? "open" : ""}" id="moreBox">
           <div class="co-pm-list">${MORE_METHODS.map(pmRow).join("")}</div>
-        </div>
+        </div>`}
       </div>
       <ul class="co-trust">
         <li>${ico("shield")}<strong>Paiement sécurisé</strong><span>Transactions cryptées SSL 256 bits</span></li>
@@ -320,6 +324,7 @@
   function bindPaiement() {
     $$('input[name="pm"]', root).forEach(r => r.addEventListener("change", () => { state.method = r.value; persist(); renderSummary(); }));
     const toggle = $("#moreToggle"), box = $("#moreBox");
+    if (!toggle) return;
     toggle.addEventListener("click", () => {
       state.moreOpen = !state.moreOpen; persist();
       toggle.setAttribute("aria-expanded", String(state.moreOpen));
@@ -348,7 +353,7 @@
           <input type="text" id="promoInput" placeholder="Vous avez un code promo ?" value="${esc(state.promo)}">
           <button type="button" id="promoApply">Appliquer</button>
         </div>
-        ${state.promoMsg ? `<p class="co-promo-note ${state.promoPct ? "ok" : "bad"}">${esc(state.promoMsg)}</p>` : ""}
+        ${state.promoMsg ? `<p class="co-promo-note ${state.promoPct || state.promoPending ? "ok" : "bad"}">${esc(state.promoMsg)}</p>` : ""}
         <div class="co-secure-note">${ico("shield")}<span>Paiement 100% sécurisé. Vos données sont protégées par un cryptage SSL 256 bits.</span></div>
         <button class="co-pay-btn" type="button" id="payBtn" ${itemCount() === 0 ? "disabled" : ""}>${ico("lock")}Payer ${fcfa(total)}</button>
         <p class="co-pay-note">${ico("lock")}En cliquant sur « Payer », vous acceptez nos <a href="cgu.html" target="_blank" rel="noopener">Conditions générales</a> et <a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a>.</p>
@@ -369,10 +374,14 @@
   async function applyPromo() {
     const code = $("#promoInput").value.trim();
     state.promo = code;
-    if (!code) { state.promoMsg = ""; state.promoPct = 0; }
+    if (!code) { state.promoMsg = ""; state.promoPct = 0; state.promoPending = false; }
     else {
-      try { const r = await ClientAPI.validatePromo(code, state.eventId); state.promoPct = r.pct; state.promoMsg = `Code appliqué : −${Math.round(r.pct * 100)}% sur vos billets.`; }
-      catch (err) { state.promoPct = 0; state.promoMsg = err.message || "Code promo invalide."; }
+      try {
+        const r = await ClientAPI.validatePromo(code, state.eventId);
+        state.promoPending = !!r.deferred; state.promoPct = r.pct;
+        state.promoMsg = r.deferred ? "Code enregistré : le serveur vérifie le code et calcule la remise à la validation de la commande." : `Code appliqué : −${Math.round(r.pct * 100)}% sur vos billets.`;
+      }
+      catch (err) { state.promoPct = 0; state.promoPending = false; state.promoMsg = err.message || "Code promo invalide."; }
     }
     persist(); renderSummary();
   }
@@ -387,6 +396,11 @@
   /* ==========================================================
      Soumission de la commande (démo, sans paiement réel)
      ========================================================== */
+  // Données d'affichage de l'événement (issues de la fiche) jointes à la commande renvoyée par le serveur ; les montants restent ceux du serveur.
+  function orderContext() {
+    return { eventId: state.eventId, title: cart ? cart.title : "", image: cart ? cart.image : "", dateLabel: cart ? cart.dateLabel : "", time: cart ? cart.time : "", place: cart ? cart.place : "",
+      items: state.items.filter(t => t.qty > 0).map(t => ({ name: t.name, qty: t.qty, price: t.price })) };
+  }
   async function submitOrder() {
     if (itemCount() === 0) { window.showToast("Choisissez au moins un billet."); return; }
     const payBtn = $("#payBtn");
@@ -396,15 +410,16 @@
       const order = await ClientAPI.createOrder({
         eventId: state.eventId,
         items: state.items.map(t => ({ id: t.id, qty: t.qty })),
-        buyer: state.buyer, method: state.method, promoCode: state.promoPct ? state.promo : ""
+        buyer: state.buyer, method: state.method, promoCode: state.promoPct || state.promoPending ? state.promo : ""
       });
       try { sessionStorage.removeItem("kiffevent:checkout"); } catch (_) {}
+      if (API_MODE) Object.assign(order, orderContext());
       state.order = order; state.step = 4; persist(); render();
-      window.showToast("Commande confirmée. Merci pour votre confiance !");
+      window.showToast(order.status === "PENDING" ? "Commande enregistrée : en attente de paiement." : "Commande confirmée. Merci pour votre confiance !");
     } catch (err) {
-      if (err.code === "AUTH") { location.href = "connexion.html?next=" + encodeURIComponent("commande.html?id=" + state.eventId); return; }
-      if (err.code === "BAD_PROMO") { state.promo = ""; state.promoPct = 0; state.promoMsg = err.message; persist(); window.showToast(err.message); render(); if (payBtn) payBtn.disabled = false; return; }
-      if (/^INVALID_/.test(err.code)) { window.showToast(err.message); state.step = 2; persist(); render(); return; }
+      if (err.code === "AUTH" || err.status === 401) { location.href = "connexion.html?next=" + encodeURIComponent("commande.html?id=" + state.eventId); return; }
+      if (err.code === "BAD_PROMO" || err.code === "PROMO_INVALID" || err.code === "PROMO_EXHAUSTED") { state.promo = ""; state.promoPct = 0; state.promoPending = false; state.promoMsg = err.message; persist(); window.showToast(err.message); render(); if (payBtn) payBtn.disabled = false; return; }
+      if (/^INVALID_(NAME|EMAIL|PHONE)$/.test(err.code)) { window.showToast(err.message); state.step = 2; persist(); render(); return; }
       location.href = "paiement-echoue.html?id=" + encodeURIComponent(state.eventId) + "&reason=" + encodeURIComponent(err.code || "UNKNOWN");
     }
   }
@@ -422,23 +437,62 @@
     return out;
   }
 
+  /* Commande créée mais pas encore payée (mode API) : le prestataire de paiement n'est pas branché. */
+  function pendingHTML(o) {
+    const until = o.expiresAt ? new Date(o.expiresAt) : null;
+    return `
+      <div class="co-conf-hero">
+        <div class="co-check-circle">${ico("lock")}</div>
+        <h1>Commande en attente de paiement</h1>
+        <p>Commande n° <b>${esc(o.orderNumber)}</b>${until ? ` — vos billets sont réservés jusqu’à ${pad(until.getHours())}h${pad(until.getMinutes())}.` : "."}</p>
+      </div>
+      <div class="co-card co-sent" id="payBox"><div><strong>Vérification du paiement en ligne…</strong></div></div>`;
+  }
+  async function bindPending() {
+    const o = state.order, box = $("#payBox"); if (!box) return;
+    const soon = () => { box.innerHTML = ""; const d = document.createElement("div"); const st = document.createElement("strong"); st.textContent = "Le paiement en ligne sera bientôt disponible."; d.appendChild(st); box.appendChild(d); };
+    let can = false;
+    try { can = await ClientAPI.canSimulatePayment(); } catch (_) {}
+    if (!can) { soon(); return; }
+    box.innerHTML = "";
+    const d = document.createElement("div"), st = document.createElement("strong"), sp = document.createElement("span");
+    st.textContent = "Paiement de test (développement)"; sp.textContent = "Aucun prestataire de paiement n’est encore branché : simulez le résultat.";
+    d.appendChild(st); d.appendChild(sp); box.appendChild(d);
+    const mk = (label, cls, outcome) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", () => simulate(outcome, box)); box.appendChild(b); return b; };
+    mk("Simuler un paiement réussi", "co-btn-outline", "success"); mk("Simuler un échec", "co-btn-outline", "failed");
+    async function simulate(outcome, host) {
+      $$("button", host).forEach(b => { b.disabled = true; });
+      try {
+        await ClientAPI.simulatePayment(o.orderNumber, outcome);
+        if (outcome === "failed") { location.href = "paiement-echoue.html?id=" + encodeURIComponent(state.eventId) + "&reason=DECLINED"; return; }
+        const fresh = await ClientAPI.getOrder(o.orderNumber);
+        if (fresh.status !== "CONFIRMED") { window.showToast("Le paiement n’a pas été confirmé."); $$("button", host).forEach(b => { b.disabled = false; }); return; }
+        state.order = Object.assign({}, o, fresh, { buyer: o.buyer }); persist(); render();
+        window.showToast("Commande confirmée. Merci pour votre confiance !");
+      } catch (err) {
+        if (err.code === "PAYMENT_UNAVAILABLE") { soon(); return; }
+        window.showToast(err.message); $$("button", host).forEach(b => { b.disabled = false; });
+      }
+    }
+  }
+
   function confirmationHTML() {
-    const o = state.order;
+    const o = state.order, pending = o.status === "PENDING";
     return `
       <div class="co-conf">
         <div class="co-conf-main">
-          <div class="co-conf-hero">
+          ${pending ? pendingHTML(o) : `<div class="co-conf-hero">
             <div class="co-confetti" aria-hidden="true">${confettiHTML()}</div>
             <div class="co-check-circle">${ico("check")}</div>
             <h1>Commande confirmée&nbsp;!</h1>
             <p>Merci pour votre confiance.</p>
-          </div>
+          </div>`}
 
-          <div class="co-card co-sent">
+          ${pending ? "" : `<div class="co-card co-sent">
             <span class="co-sent-ic">${ico("mail")}</span>
             <div><strong>Billets disponibles dans votre compte</strong><span>${esc(o.buyer.email)}</span></div>
             <span class="co-pill">Prêt</span>
-          </div>
+          </div>`}
 
           <p class="co-sub co-next-title" style="margin:22px 0 0;font-weight:700;color:var(--text)">Que se passe-t-il ensuite ?</p>
           <div class="co-steps3">
@@ -469,19 +523,19 @@
           <ul class="co-lines co-conf-lines" id="confLines">
             ${o.items.map(t => `<li><span>${esc(t.name)} × ${t.qty}</span><strong>${fcfa(t.qty * t.price)}</strong></li>`).join("")}
           </ul>
-          <div class="co-conf-total"><span>Total payé</span><strong>${fcfa(o.total)}</strong></div>
+          <div class="co-conf-total"><span>Total ${pending ? "à payer" : "payé"}</span><strong>${fcfa(o.total)}</strong></div>
 
           <div class="co-tickets" id="confTickets">
             <div class="co-tickets-head"><h3>Vos billets</h3><span>${o.tickets.length} billet${o.tickets.length > 1 ? "s" : ""}</span></div>
             <ul class="co-ticket-list">
               ${o.tickets.map(t => `
                 <li>
-                  <span class="qr">${qrSvg(t.number, 52)}</span>
+                  <span class="qr">${t.qr || !API_MODE ? qrSvg(t.qr || t.number, 52) : ""}</span>
                   <span class="co-tk-num"><b>${esc((t.name || "").toUpperCase())}</b><strong>${esc(t.desc || "")}</strong></span>
                   <span class="co-tk-badge">${esc(t.number)}</span>
                 </li>`).join("")}
             </ul>
-            <button class="co-dl-btn" type="button" id="dlTickets">${ico("download")}Télécharger tous les billets (PDF)</button>
+            ${pending ? "" : `<button class="co-dl-btn" type="button" id="dlTickets">${ico("download")}Télécharger tous les billets (PDF)</button>`}
           </div>
         </aside>
       </div>`;
@@ -495,14 +549,15 @@
 
     $("#goHome").addEventListener("click", () => { try { sessionStorage.removeItem(SKEY); } catch (_) {} });
 
-    $("#dlTickets").addEventListener("click", () => {
+    if (o.status === "PENDING") bindPending();
+    const dl = $("#dlTickets"); if (dl) dl.addEventListener("click", () => {
       const w = window.open("", "_blank");
       if (!w) { window.showToast("Autorisez les fenêtres pop-up pour télécharger vos billets."); return; }
-      const kev = KIFF.byId(o.eventId) || {};
+      const kev = API_MODE ? {} : (KIFF.byId(o.eventId) || {});
       const rows = o.tickets.map(t => '<div class="pt">' + TicketDesign.html({
-        design: TicketDesign.forTicket(kev, t.designId, TicketDesign.typeIdByName(kev, t.name)),
+        design: API_MODE ? t.design : TicketDesign.forTicket(kev, t.designId, TicketDesign.typeIdByName(kev, t.name)),
         event: { title: o.title, dateISO: kev.dateISO, dateLabel: o.dateLabel, time: o.time, place: o.place, organizer: kev.organizer && kev.organizer.name, type: kev.type },
-        ticket: { typeName: t.name, participant: t.participantName, number: t.number, price: t.price }, qr: qrSvg(t.number, 200) }) + "</div>").join("");
+        ticket: { typeName: t.name, participant: t.participantName, number: t.number, price: t.price }, qr: qrSvg(t.qr || t.number, 200) }) + "</div>").join("");
       const css = new URL("css/base-client.css", location.href).href;
       w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Billets — ${esc(o.title)}</title>
         <link rel="stylesheet" href="${css}">

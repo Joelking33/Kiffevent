@@ -1,6 +1,7 @@
 /* profil.html — informations personnelles, mot de passe, activité */
-(function () {
+(async function () {
   "use strict";
+  await ClientAPI.ready();
   const U = ClientUI, V = ClientAPI.Validate, M = ClientAPI.MESSAGES;
   const me = U.requireAuth(); if (!me) return;
   const f = id => document.getElementById(id);
