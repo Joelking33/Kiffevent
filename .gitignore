@@ -1,0 +1,13 @@
+# Secrets et fichiers locaux : ne JAMAIS les commiter
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/
+dist/
+backend/src/generated/
+backend/backups/
+*.log
+.DS_Store
+

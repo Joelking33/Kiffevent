@@ -1,3 +1,4 @@
+import "dotenv/config"
 import { defineConfig } from "prisma/config";
 
 // DIRECT_URL : connexion DIRECTE à la base (sans pooler) pour les migrations — indispensable avec Neon.
